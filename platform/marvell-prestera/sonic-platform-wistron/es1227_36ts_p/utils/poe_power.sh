@@ -1,12 +1,38 @@
 #!/bin/bash
 
-directories=(
-    # When both PSUs are plugged PSU1 is hwmon5 and PSU2 is hwmon4
-    # If only one PSU is plugged, it  is hwmon4
-    "/sys/bus/i2c/devices/3-0059/hwmon/hwmon5"
-    "/sys/bus/i2c/devices/3-0059/hwmon/hwmon4"
-    "/sys/bus/i2c/devices/3-0058/hwmon/hwmon4"
-)
+# PSU1 is 3-0059 and PSU2 is 3-0058. The pmbus hwmon index is dynamic,
+# and the hwmon node can appear a few seconds after the platform init
+# script creates the device. Wait for every present PSU before scanning.
+PSU_DEVS=(3-0059 3-0058)
+CPLD_PATH="/sys/bus/i2c/devices/0-0033"
+PSU_HWMON_WAIT_LOOPS=50  # 50 x 0.2s = 10s
+
+psu_hwmon_ready() {
+    local idx
+    for idx in "${!PSU_DEVS[@]}"; do
+        if [ "$(cat "$CPLD_PATH/psu$((idx + 1))_present" 2>/dev/null)" != "1" ]; then
+            continue
+        fi
+        if ! compgen -G "/sys/bus/i2c/devices/${PSU_DEVS[$idx]}/hwmon/hwmon*/in1_input" >/dev/null; then
+            return 1
+        fi
+    done
+    return 0
+}
+
+for ((i = 0; i < PSU_HWMON_WAIT_LOOPS; i++)); do
+    psu_hwmon_ready && break
+    sleep 0.2
+done
+
+directories=()
+for dev in "${PSU_DEVS[@]}"; do
+    for d in /sys/bus/i2c/devices/$dev/hwmon/hwmon*; do
+        if [ -d "$d" ]; then
+            directories+=("$d")
+        fi
+    done
+done
 
 # PSU corresponding parameters
 VOLTAGE_110V_MIN=90
@@ -72,7 +98,11 @@ fi
 #PSU_VSENSE_220V=1
 
 #value_watts=$(awk "BEGIN {print $min_value / 1000}")
-value_watts=$(printf "%.0f" $(awk "BEGIN {print $min_value / 1000}"))
+if [ -n "$min_value" ]; then
+    value_watts=$(printf "%.0f" "$(awk -v v="$min_value" 'BEGIN {print v / 1000}')")
+else
+    value_watts=0
+fi
 vsense_file_path="/sys/bus/i2c/devices/0-0033/psu_vsense"
 
 poetool mgmt set_power_banks 1 250 585 480 0xa
