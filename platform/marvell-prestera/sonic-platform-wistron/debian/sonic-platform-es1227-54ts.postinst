@@ -25,6 +25,8 @@ case "$1" in
 	chmod a+x /usr/local/bin/es1227_54ts-init.sh
 	systemctl enable es1227_54ts-init.service
 	systemctl start es1227_54ts-init.service
+	systemctl enable wistron-thermal-halt.path
+	systemctl start wistron-thermal-halt.path
 
     ;;
 

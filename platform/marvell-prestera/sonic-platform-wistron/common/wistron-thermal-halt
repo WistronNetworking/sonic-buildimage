@@ -29,6 +29,7 @@ fi
 platform=$(/usr/local/bin/sonic-cfggen -H -v DEVICE_METADATA.localhost.platform)
 case "$platform" in
     arm64-wistron_es1227_36ts_p-r0) watchdog=es1227_36ts_p-watchdog.service ;;
+    arm64-wistron_es1227_54ts-r0|arm64-wistron_es2227_54ts-r0|arm64-wistron_es2227_54ts_p-r0) watchdog= ;;
     arm64-wistron_es1227_54ts_p2-r0) watchdog=es1227_54ts_p2-watchdog.service ;;
     *) watchdog=; log_error "unrecognized platform: $platform" ;;
 esac

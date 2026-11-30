@@ -103,8 +103,8 @@ class SetFanSpeedAction(ThermalPolicyActionBase):
 
     @classmethod
     def power_down(cls):
-        chassis = cls().get_chassis()
-        chassis.power_down()
+        from .thermal_shutdown import request_thermal_halt
+        return request_thermal_halt()
 
     @classmethod
     def get_temp(cls, thermal_info_dict):
@@ -170,8 +170,41 @@ class SwitchPolicyAction(ThermalPolicyActionBase):
                 sonic_logger.log_warning(
                     "Temp is over high critical threshold, system shutdown {} temperature is {}".format(key, temp_info[key]))
             import os
-            os.system('sync')
-            SetFanSpeedAction.power_down()
+            from sonic_platform.chassis import HOST_REBOOT_CAUSE_PATH, PMON_REBOOT_CAUSE_PATH, REBOOT_CAUSE_FILE
+
+            # Determine which components triggered the shutdown
+            components = set()
+            for key in temp_info.keys():
+                ukey = key.upper()
+                if 'PSU' in ukey: components.add('PSU')
+                elif 'CPU' in ukey: components.add('CPU')
+                elif 'ASIC' in ukey: components.add('ASIC')
+                elif 'DIMM' in ukey: components.add('DIMM')
+                else: components.add(key.split()[0])
+
+            # Write to the official reboot-cause file (for show reboot-cause history)
+            reboot_msg = "Thermal"
+            if components:
+                reboot_msg += " - " + "/".join(sorted(list(components)))
+
+            host_path = HOST_REBOOT_CAUSE_PATH + REBOOT_CAUSE_FILE
+            pmon_path = PMON_REBOOT_CAUSE_PATH + REBOOT_CAUSE_FILE
+            # Pure file I/O (no sudo in pmon). /host/reboot-cause is bind-mounted rw into pmon.
+            # fsync so the cause survives the halt/power-cycle that follows.
+            for path in (host_path, pmon_path):
+                if not os.path.isdir(os.path.dirname(path)):
+                    continue
+                try:
+                    with open(path, 'w') as fd:
+                        fd.write(reboot_msg + "\n")
+                        fd.flush()
+                        os.fsync(fd.fileno())
+                    sonic_logger.log_warning("thermal shutdown: reboot-cause '{}' -> {}".format(reboot_msg, path))
+                except Exception as e:
+                    sonic_logger.log_error("thermal shutdown: write reboot-cause {} failed: {}".format(path, e))
+
+            if not SetFanSpeedAction.power_down():
+                sonic_logger.log_error("thermal shutdown: host halt request FAILED, system is still running")
         # import os
         # os.system('reboot')
 

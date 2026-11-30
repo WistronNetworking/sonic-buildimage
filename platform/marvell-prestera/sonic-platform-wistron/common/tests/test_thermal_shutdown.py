@@ -37,8 +37,8 @@ class ThermalRequestTests(unittest.TestCase):
         module.BOOT_ID_PATH = str(self.boot_id)
         return module, logger
 
-    def test_request_and_failures_on_both_platforms(self):
-        for sku in ("es1227_36ts_p", "es1227_54ts_p2"):
+    def test_request_and_failures_on_all_platforms(self):
+        for sku in ("es1227_36ts_p", "es1227_54ts", "es1227_54ts_p2", "es2227_54ts", "es2227_54ts_p"):
             with self.subTest(sku=sku):
                 module, logger = self.load_module(sku)
                 request = Path(module.REQUEST_PATH)
@@ -64,8 +64,8 @@ class ThermalRequestTests(unittest.TestCase):
 
 
 class ThermalActionTests(unittest.TestCase):
-    def test_both_platform_actions_record_cause_and_request_halt(self):
-        for sku in ("es1227_36ts_p", "es1227_54ts_p2"):
+    def test_all_platform_actions_record_cause_and_request_halt(self):
+        for sku in ("es1227_36ts_p", "es1227_54ts", "es1227_54ts_p2", "es2227_54ts", "es2227_54ts_p"):
             with self.subTest(sku=sku), tempfile.TemporaryDirectory() as directory:
                 host = Path(directory) / "host"
                 pmon = Path(directory) / "pmon"
@@ -186,6 +186,22 @@ class HostDispatchTests(unittest.TestCase):
         result = self.run_host("current-boot", PLATFORM="arm64-wistron_es1227_36ts_p-r0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("systemctl stop es1227_36ts_p-watchdog.service", self.calls.read_text())
+
+    def test_platforms_without_watchdog_service_disarm_and_halt(self):
+        for platform in (
+            "arm64-wistron_es1227_54ts-r0",
+            "arm64-wistron_es2227_54ts-r0",
+            "arm64-wistron_es2227_54ts_p-r0",
+        ):
+            with self.subTest(platform=platform):
+                self.calls.write_text("")
+                result = self.run_host("current-boot", PLATFORM=platform)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stderr, "")
+                calls = self.calls.read_text()
+                self.assertNotIn("systemctl stop", calls)
+                self.assertIn("watchdogutil disarm", calls)
+                self.assertIn("systemctl --no-block halt", calls)
 
     def test_watchdog_failure_is_logged_but_halt_is_requested(self):
         result = self.run_host("current-boot", STOP_FAIL="1", DISARM_FAIL="1")
