@@ -177,6 +177,9 @@ class Chassis(ChassisBase):
         sw_reboot_cause = self.__read_txt_file(
             reboot_cause_path) or "Unknown"
 
+        if sw_reboot_cause.startswith("Thermal"):
+            return (self.REBOOT_CAUSE_THERMAL_OVERLOAD_OTHER, sw_reboot_cause)
+
         if sw_reboot_cause != "Unknown":
             reboot_cause = self.REBOOT_CAUSE_NON_HARDWARE
             description = sw_reboot_cause
@@ -440,8 +443,16 @@ class Chassis(ChassisBase):
         raise NotImplementedError
 
     def power_down(self):
-        power_down_path="{}/system_power_down".format(CPLD_SYSFS_DIR)
-        self.__write_txt_file(power_down_path, str(0))
+        """Request hardware power-down through the CPLD."""
+        power_down_path = "{}/system_power_down".format(CPLD_SYSFS_DIR)
+        try:
+            with open(power_down_path, 'w') as power_down_file:
+                power_down_file.write('0')
+            return True
+        except OSError as error:
+            sonic_logger.log_error(
+                "Failed to request CPLD power-down: {}".format(error))
+            return False
 
     def set_sysled_red(self):
         sysled_path="{}/sys_led".format(CPLD_SYSFS_DIR)
