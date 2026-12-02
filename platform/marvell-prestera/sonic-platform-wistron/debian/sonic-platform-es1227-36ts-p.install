@@ -22,5 +22,4 @@ es1227_36ts_p/utils/poe_lldp.py usr/local/bin
 es1227_36ts_p/utils/poe_cfg_lldp.py usr/local/bin
 es1227_36ts_p/utils/poe_power.sh usr/local/bin
 es1227_36ts_p/utils/rst_button.py usr/local/bin
-es1227_36ts_p/utils/get-base-mac.py usr/local/bin
 es1227_36ts_p/utils/es1227_36ts_p-reboot-check usr/local/bin
