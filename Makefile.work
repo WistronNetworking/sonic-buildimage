@@ -413,6 +413,11 @@ endif
     DOCKER_RUN += -e PREBUILT_KERNEL_DIR=/prebuilt_kernel
     DOCKER_RUN += -e CCACHE_DIR=/ccache -e CCACHE_PREFIX=distcc -e DISTCC_FALLBACK=1
     DOCKER_RUN += -e DISTCC_HOSTS=$(if $(filter trixie,$(BLDENV)),distcc-host:3633/64$(comma)lzo,distcc-host:3632/64$(comma)lzo)
+    DOCKER_RUN += -e SONIC_FAST_DEB_COMPRESS=1
+    DOCKER_RUN += -v $(if $(filter trixie,$(BLDENV)),/opt/sonic-x86-go-trixie,/opt/sonic-x86-go-bookworm):/opt/sonic-x86-go:ro
+    DOCKER_RUN += -v /opt/sonic-x86-bin/bin/go:$(if $(filter trixie,$(BLDENV)),/usr/lib/go-1.24/bin/go,/usr/lib/go-1.19/bin/go):ro
+    DOCKER_RUN += -e GO=/opt/sonic-x86-bin/bin/go
+    DOCKER_RUN += -v /opt/sonic-x86-rust:/opt/sonic-x86-rust:ro -e SONIC_X86_RUST=1
     SONIC_USERFACL_DOCKERD_FOR_MULTIARCH := bash -c 'chmod 755 /var/run/$(MARCH_NAME) && setfacl -m user:$(USER):rw /var/run/$(MARCH_NAME)/docker.sock'
 
     #Override Native config to prevent docker service
