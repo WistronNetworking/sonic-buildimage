@@ -119,6 +119,17 @@ APTCONF
 }
 
 unmount_fsroot_caches() {
+    if [[ -f "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf" ]]; then
+        sudo sed -i 's/^update_initramfs=no$/update_initramfs=yes/' "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf" 2>/dev/null || true
+    fi
+    for mp in \
+        "$FILESYSTEM_ROOT/usr/bin/zstd" \
+        "$FILESYSTEM_ROOT/opt/sonic-x86-bin"; do
+        if mountpoint -q "$mp" 2>/dev/null; then
+            sudo umount "$mp" 2>/dev/null || sudo umount -l "$mp" || true
+        fi
+    done
+    sudo rmdir "$FILESYSTEM_ROOT/opt/sonic-x86-bin" 2>/dev/null || true
     if [[ -d /fsroot_cache/pip-cache/wheels ]]; then
         sudo find /fsroot_cache/pip-cache/wheels -type f -name '*.whl' -exec cp -n {} /fsroot_cache/pip-wheelhouse/ \; 2>/dev/null || true
     fi
@@ -132,6 +143,35 @@ unmount_fsroot_caches() {
     done
     sudo rm -f "$FILESYSTEM_ROOT/etc/xdg/pip/pip.conf" "$FILESYSTEM_ROOT/etc/apt/apt.conf.d/99-sonic-keep-cache"
     sudo rmdir "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse" "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache" "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives" "$FILESYSTEM_ROOT/etc/xdg/pip" 2>/dev/null || true
+}
+
+run_update_initramfs_native_zstd() {
+    if [[ -f "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf" ]]; then
+        sudo sed -i 's/^update_initramfs=.*/update_initramfs=yes/' "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf"
+    fi
+    local mounted_x86=0 mounted_zstd=0 rc=0
+    if [[ -x /opt/sonic-x86-bin/bin/zstd && -e "$FILESYSTEM_ROOT/usr/bin/zstd" ]]; then
+        sudo mkdir -p "$FILESYSTEM_ROOT/opt/sonic-x86-bin"
+        if ! mountpoint -q "$FILESYSTEM_ROOT/opt/sonic-x86-bin" 2>/dev/null; then
+            sudo mount --bind /opt/sonic-x86-bin "$FILESYSTEM_ROOT/opt/sonic-x86-bin"
+            sudo mount -o remount,ro,bind "$FILESYSTEM_ROOT/opt/sonic-x86-bin"
+            mounted_x86=1
+        fi
+        if ! mountpoint -q "$FILESYSTEM_ROOT/usr/bin/zstd" 2>/dev/null; then
+            sudo mount --bind /opt/sonic-x86-bin/bin/zstd "$FILESYSTEM_ROOT/usr/bin/zstd"
+            sudo mount -o remount,ro,bind "$FILESYSTEM_ROOT/usr/bin/zstd"
+            mounted_zstd=1
+        fi
+    fi
+    sudo chroot "$FILESYSTEM_ROOT" update-initramfs -u || rc=$?
+    if [[ $mounted_zstd -eq 1 ]] && mountpoint -q "$FILESYSTEM_ROOT/usr/bin/zstd" 2>/dev/null; then
+        sudo umount "$FILESYSTEM_ROOT/usr/bin/zstd" 2>/dev/null || sudo umount -l "$FILESYSTEM_ROOT/usr/bin/zstd" || true
+    fi
+    if [[ $mounted_x86 -eq 1 ]] && mountpoint -q "$FILESYSTEM_ROOT/opt/sonic-x86-bin" 2>/dev/null; then
+        sudo umount "$FILESYSTEM_ROOT/opt/sonic-x86-bin" 2>/dev/null || sudo umount -l "$FILESYSTEM_ROOT/opt/sonic-x86-bin" || true
+    fi
+    sudo rmdir "$FILESYSTEM_ROOT/opt/sonic-x86-bin" 2>/dev/null || true
+    return "$rc"
 }
 
 ## Check if not a last stage of RFS build
@@ -711,6 +751,10 @@ if [[ $RFS_SPLIT_LAST_STAGE == y ]]; then
     trap_push 'sudo LANG=C chroot $FILESYSTEM_ROOT umount /proc || true'
     sudo LANG=C chroot $FILESYSTEM_ROOT mount proc /proc -t proc
     mount_fsroot_caches
+    # Defer redundant intermediate update-initramfs calls (e.g. kdump-tools trigger); final run uses native zstd
+    if [[ -f "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf" ]]; then
+        sudo sed -i 's/^update_initramfs=.*/update_initramfs=no/' "$FILESYSTEM_ROOT/etc/initramfs-tools/update-initramfs.conf"
+    fi
 fi
 
 ## Version file part 2
@@ -826,8 +870,8 @@ if [[ $SECURE_UPGRADE_MODE == 'dev' || $SECURE_UPGRADE_MODE == "prod" ]]; then
     echo "Secure Boot support build stage: END."
 fi
 
-## Update initramfs
-sudo chroot $FILESYSTEM_ROOT update-initramfs -u
+## Update initramfs (using native x86_64 zstd compressor via bind mount)
+run_update_initramfs_native_zstd
 ## Convert initrd image to u-boot format
 if [[ $TARGET_BOOTLOADER == uboot ]]; then
     INITRD_FILE=initrd.img-${LINUX_KERNEL_VERSION}-sonic-${CONFIGURED_ARCH}
@@ -866,12 +910,9 @@ SONIC_VERSION_CACHE=${SONIC_VERSION_CACHE}  \
 	DBGOPT="${DBGOPT}" \
 	scripts/collect_host_image_version_files.sh $CONFIGURED_ARCH $IMAGE_DISTRO $TARGET_PATH $FILESYSTEM_ROOT
 
-# Remove GCC
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y remove gcc
-
-# Remove eatmydata
-sudo rm $FILESYSTEM_ROOT/etc/apt/apt.conf.d/00image-install-eatmydata $FILESYSTEM_ROOT/usr/local/bin/dpkg
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y remove eatmydata
+# Remove eatmydata wrapper before removing gcc + eatmydata in one apt-get call
+sudo rm -f $FILESYSTEM_ROOT/etc/apt/apt.conf.d/00image-install-eatmydata $FILESYSTEM_ROOT/usr/local/bin/dpkg
+sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y remove gcc eatmydata
 
 ## Clean up apt
 sudo LANG=C chroot $FILESYSTEM_ROOT apt-get -y autoremove
@@ -883,7 +924,9 @@ sudo LANG=C chroot $FILESYSTEM_ROOT bash -c 'rm -rf /usr/share/doc/* /usr/share/
 [ -n "$http_proxy" ] && sudo rm -f $FILESYSTEM_ROOT/etc/apt/apt.conf.d/01proxy
 
 ## Clean up pip cache
-sudo LANG=C chroot $FILESYSTEM_ROOT pip3 cache purge
+if [[ -d "$FILESYSTEM_ROOT/root/.cache/pip" ]]; then
+    sudo LANG=C chroot $FILESYSTEM_ROOT pip3 cache purge
+fi
 
 ## Umount all
 echo '[INFO] Umount all'

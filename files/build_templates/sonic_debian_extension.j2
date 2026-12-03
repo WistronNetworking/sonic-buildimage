@@ -77,10 +77,34 @@ else
     sudo chroot $FILESYSTEM_ROOT $DOCKER_CTL_SCRIPT start
 fi
 
+host_pip3() {
+    local rc=0
+    if [[ -x /opt/sonic-x86-bin/bin/sonic-host-pip && -d /fsroot_cache/pip-wheelhouse ]]; then
+        sudo https_proxy=$https_proxy /opt/sonic-x86-bin/bin/sonic-host-pip \
+            --fsroot "$FILESYSTEM_ROOT" \
+            --wheelhouse /fsroot_cache/pip-wheelhouse \
+            "$@" && return 0 || rc=$?
+        if [[ $rc -ne 42 ]]; then
+            return "$rc"
+        fi
+    fi
+    sudo https_proxy=$https_proxy LANG=C chroot "$FILESYSTEM_ROOT" pip3 "$@"
+}
+
 install_pip_package() {
-    pip_wheel=$1
+    local pip_wheel=$1
     if [[ -z "$pip_wheel" ]]; then
         return
+    fi
+    if [[ -x /opt/sonic-x86-bin/bin/sonic-host-pip && -d /fsroot_cache/pip-wheelhouse ]]; then
+        local rc=0
+        sudo https_proxy=$https_proxy /opt/sonic-x86-bin/bin/sonic-host-pip \
+            --fsroot "$FILESYSTEM_ROOT" \
+            --wheelhouse /fsroot_cache/pip-wheelhouse \
+            install "$pip_wheel" && return 0 || rc=$?
+        if [[ $rc -ne 42 ]]; then
+            return "$rc"
+        fi
     fi
     sudo cp $pip_wheel $FILESYSTEM_ROOT/
     basename_pip_wheel=$(basename -a $@)
@@ -115,9 +139,36 @@ install_deb_package_lazy() {
 # Update apt's snapshot of its repos
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get update
 
-# Install efitools to support secure upgrade
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install efitools
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install mokutil
+# Detect warm C-wheel cache to skip build-only -dev apt packages (Tier 2)
+SONIC_WHEELHOUSE_WARM=0
+if ls /fsroot_cache/pip-wheelhouse/pycairo-1.26.1-*aarch64.whl >/dev/null 2>&1 \
+   && ls /fsroot_cache/pip-wheelhouse/systemd_python-*aarch64.whl >/dev/null 2>&1 \
+   && ls /fsroot_cache/pip-wheelhouse/bitarray-*aarch64.whl >/dev/null 2>&1; then
+    SONIC_WHEELHOUSE_WARM=1
+fi
+
+# Batched installation of Debian packages across sonic_debian_extension
+BATCH1_APT_PKGS=(
+    efitools mokutil j2cli python3-lxml python3-regex
+    python3-m2crypto python3-cryptography python3-cffi python3-natsort
+    python3-netifaces python3-paramiko python3-scp python3-enlighten
+    python3-requests python3-click
+    libffi-dev libssl-dev
+    libcairo2 gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus python3-gi
+    libpam-pwquality cracklib-runtime
+    libnss-ldapd libpam-ldapd ldap-utils
+    smartmontools mmc-utils python3-watchdog
+)
+if [[ $CONFIGURED_ARCH == armhf || $CONFIGURED_ARCH == arm64 ]]; then
+    BATCH1_APT_PKGS+=(libxslt-dev libz-dev)
+fi
+{% if include_bootchart == 'y' %}
+BATCH1_APT_PKGS+=(systemd-bootchart)
+{% endif %}
+if [[ "$SONIC_WHEELHOUSE_WARM" != "1" ]]; then
+    BATCH1_APT_PKGS+=(python3-dev libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config)
+fi
+sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install "${BATCH1_APT_PKGS[@]}"
 
 # Apply environtment configuration files
 sudo cp $IMAGE_CONFIGS/environment/environment $FILESYSTEM_ROOT/etc/
@@ -146,49 +197,21 @@ sudo bash -c "echo \"d	/dev/shm/logrotate/ 0755 root root\" > $FILESYSTEM_ROOT/e
 # Install a patched version of ifupdown2  (and its dependencies via 'apt-get -y install -f')
 install_deb_package $debs_path/ifupdown2_*.deb
 
-# Install dependencies for SONiC config engine
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install \
-    python3-dev
-
-# Install j2cli for handling jinja template
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install j2cli
-
-# Install Python client for Redis
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "redis==3.5.3"
-
-# Install redis-dump-load Python 3 package
-# Note: the scripts will be overwritten by corresponding Python 2 package
-
+# Python runtime & utilities installed via host_pip3 (apt runtime deps already installed in BATCH1)
+host_pip3 install "redis==3.5.3"
 install_pip_package {{redis_dump_load_py3_wheel_path}}
-
-# Install Python module for psutil
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install psutil
-
-# Install Python module for blkinfo
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install blkinfo
-
-# Install Python module for ipaddr
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install ipaddr
-
-# Install Python module for grpcio and grpcio-tools
+host_pip3 install psutil
+host_pip3 install blkinfo
+host_pip3 install ipaddr
 if [[ $CONFIGURED_ARCH == amd64 || $CONFIGURED_ARCH == arm64 ]]; then
-    sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "grpcio==1.66.2"
-    sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "grpcio-tools==1.66.2"
+    host_pip3 install "grpcio==1.66.2"
+    host_pip3 install "grpcio-tools==1.66.2"
 fi
-
-# Install Python module for smbus2
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install smbus2
-
-# Install Python module for telnetlib3
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install telnetlib3
+host_pip3 install smbus2
+host_pip3 install telnetlib3
 
 # Install sonic-py-common Python 3 package
 install_pip_package {{sonic_py_common_py3_wheel_path}}
-
-# Install dependency pkgs for SONiC config engine Python 2 package
-if [[ $CONFIGURED_ARCH == armhf || $CONFIGURED_ARCH == arm64 ]]; then
-    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libxslt-dev libz-dev
-fi
 
 # Install sonic-yang-models Python 3 package, install dependencies
 install_deb_package $debs_path/libyang_*.deb $debs_path/libyang-cpp_*.deb $debs_path/python3-yang_*.deb $debs_path/libpcre3_*.deb
@@ -197,20 +220,13 @@ install_pip_package {{sonic_yang_models_py3_wheel_path}}
 # Install sonic-yang-mgmt Python3 package
 install_pip_package {{sonic_yang_mgmt_py3_wheel_path}}
 
-# Install some dependencies for pyangbind
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-lxml python3-regex
-
 # For sonic-config-engine Python 3 package
-# Install pyangbind here, outside sonic-config-engine dependencies, as pyangbind causes enum34 to be installed.
-# Then immediately uninstall enum34, as enum34 should not be installed for Python >= 3.4, as it causes a
-# conflict with the new 'enum' module in the standard library
 # https://github.com/robshakir/pyangbind/issues/232
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install pyangbind==0.8.2
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 uninstall -y enum34
+host_pip3 install pyangbind==0.8.2
+host_pip3 uninstall -y enum34
 
 # Install SONiC config engine Python 3 package
 install_pip_package {{config_engine_py3_wheel_path}}
-
 
 # Install sonic-platform-common Python 3 package
 install_pip_package {{platform_common_py3_wheel_path}}
@@ -222,29 +238,14 @@ install_pip_package {{pddf_platform_api_base_py3_wheel_path}}
 
 {# Barefoot platform vendors' sonic_platform packages import the Python 'thrift' library #}
 {% if sonic_asic_platform == "barefoot" %}
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install thrift==0.13.0
+host_pip3 install thrift==0.13.0
 {% endif %}
 
 # Install system-health Python 3 package
 install_pip_package {{system_health_py3_wheel_path}}
 
-# Install m2crypto, cryptography, cffi, and pynacl packages, used by sonic-utilities
-# Install python packages used by sonic-utilities
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-m2crypto python3-cryptography python3-cffi python3-natsort python3-netifaces python3-paramiko python3-scp python3-enlighten python3-requests python3-click
-
-# install libffi-dev to match utilities' dependency.
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libffi-dev
-
-# trixie pip 25.x hard-errors trying to uninstall RECORD-less apt python3-* packages
-# (uninstall-no-record-file) when the sonic-utilities wheel pulls newer versions.
-# Pre-install the pure-Python ones via pip (--ignore-installed creates a pip RECORD)
-# so the wheel install can manage them. Scoped to these packages, so SONiC inter-wheel
-# deps (sonic-py-common, ...) still resolve. Compiled pkgs (cryptography/cffi/...) stay apt.
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed regex click natsort enlighten
-# bcrypt/paramiko/scp/requests also have RECORD-less apt versions the wheel upgrades; use
-# --no-deps so we only re-record these (not their compiled deps cryptography/pynacl,
-# which the wheel doesn't upgrade and which stay as the apt-provided versions).
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed --no-deps bcrypt paramiko scp requests
+host_pip3 install --ignore-installed regex click natsort enlighten
+host_pip3 install --ignore-installed --no-deps bcrypt paramiko scp requests
 
 # Install SONiC Utilities Python package
 install_pip_package {{sonic_utilities_py3_wheel_path}}
@@ -263,19 +264,13 @@ sudo cp -f $IMAGE_CONFIGS/bash/bash.bash_logout $FILESYSTEM_ROOT/etc/
 # Install readline's initialization file
 sudo cp -f $IMAGE_CONFIGS/readline/inputrc $FILESYSTEM_ROOT/etc/
 
-# Install prerequisites needed for installing the dependent Python packages of sonic-host-services
-# These packages can be uninstalled after installation
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config python3-dbus
+if [[ "$SONIC_WHEELHOUSE_WARM" != "1" ]]; then
+    # Mark runtime dependencies as manually installed when build -dev packages were installed
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark manual gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus
+fi
 
-# Mark runtime dependencies as manually installed to avoid them being auto-removed while uninstalling build dependencies
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark manual gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus
-
-# Install systemd-python for SONiC host services
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install systemd-python
-
-# Install pygobject from apt repos. The version in Debian is
-# a bit older than what is in pip, but it should be fine.
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-gi
+# Install systemd-python for SONiC host services (python3-gi already installed in BATCH1)
+host_pip3 install systemd-python
 
 # Install SONiC host services package
 install_pip_package {{sonic_host_services_py3_wheel_path}}
@@ -298,16 +293,7 @@ fi
 # Install SONiC Device Data  (and its dependencies via 'apt-get -y install -f')
 install_deb_package $debs_path/sonic-device-data_*.deb
 
-# package for supporting password hardening (cracklib-runtime is explicitly specified
-# here because it is technically considered a recommended package, and recommended
-# packages aren't installed by default here.)
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libpam-pwquality cracklib-runtime
-
-# Install pam-ldap, nss-ldap, ldap-utils
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install      \
-    libnss-ldapd \
-    libpam-ldapd \
-    ldap-utils
+# libpam-pwquality, cracklib-runtime, libnss-ldapd, libpam-ldapd, ldap-utils installed in BATCH1
 
 # add networking.service dependancy to nslcd
 sudo LANG=C chroot $FILESYSTEM_ROOT sed -i '/# Required-Start:/ s/$/ networking.service/' /etc/init.d/nslcd
@@ -316,14 +302,8 @@ sudo LANG=C chroot $FILESYSTEM_ROOT sed -i '/# Required-Start:/ s/$/ networking.
 sudo LANG=C chroot $FILESYSTEM_ROOT systemctl stop nslcd.service
 sudo LANG=C chroot $FILESYSTEM_ROOT systemctl mask nslcd.service
 
-# Install pam-tacplus and nss-tacplus
-install_deb_package $debs_path/libtac2_*.deb
-install_deb_package $debs_path/libpam-tacplus_*.deb
-install_deb_package $debs_path/libnss-tacplus_*.deb
-# Install bash-tacplus
-install_deb_package $debs_path/bash-tacplus_*.deb
-# Install audisp-tacplus
-install_deb_package $debs_path/audisp-tacplus_*.deb
+# Install pam-tacplus, nss-tacplus, bash-tacplus, and audisp-tacplus in one batch
+install_deb_package $debs_path/libtac2_*.deb $debs_path/libpam-tacplus_*.deb $debs_path/libnss-tacplus_*.deb $debs_path/bash-tacplus_*.deb $debs_path/audisp-tacplus_*.deb
 # Disable tacplus and LDAP by default
 ## NOTE: this syntax of pam-auth-update is meant to be used when the package gets removed, not for specifying
 ## some local configuration of a PAM module. Currently, there's no clean way of noninteractively specifying
@@ -334,9 +314,8 @@ install_deb_package $debs_path/audisp-tacplus_*.deb
 sudo LANG=C chroot $FILESYSTEM_ROOT pam-auth-update --remove tacplus ldap
 sudo sed -i -e '/^passwd/s/ tacplus//' $FILESYSTEM_ROOT/etc/nsswitch.conf
 
-# Install pam-radius-auth and nss-radius
-install_deb_package $debs_path/libpam-radius-auth_*.deb
-install_deb_package $debs_path/libnss-radius_*.deb
+# Install pam-radius-auth and nss-radius in one batch
+install_deb_package $debs_path/libpam-radius-auth_*.deb $debs_path/libnss-radius_*.deb
 # Disable radius by default
 # radius does not have any profiles
 #sudo LANG=C chroot $FILESYSTEM_ROOT pam-auth-update --remove radius tacplus
@@ -355,9 +334,7 @@ fi
 
 # Install python-swss-common package and all its dependent packages
 {% if python_swss_debs.strip() -%}
-{% for deb in python_swss_debs.strip().split(' ') -%}
-install_deb_package {{deb}}
-{% endfor %}
+install_deb_package {{python_swss_debs.strip()}}
 {% endif %}
 
 # Install SONiC host services Rust deb package
@@ -393,12 +370,8 @@ sudo chmod 755 $FILESYSTEM_ROOT/usr/bin/control_plane_drop_check
 sudo cp $IMAGE_CONFIGS/monit/mgmt_oper_status.py $FILESYSTEM_ROOT/usr/bin/
 sudo chmod 755 $FILESYSTEM_ROOT/usr/bin/mgmt_oper_status.py
 
-# Installed smartmontools version should match installed smartmontools in docker-platform-monitor Dockerfile
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install smartmontools
+# smartmontools & mmc-utils installed in BATCH1
 sudo cp $IMAGE_CONFIGS/smartmontools/smartmontools $FILESYSTEM_ROOT/etc/default/smartmontools
-
-# Install mmc-utils for eMMC storage health
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install mmc-utils
 
 # Install custom-built openssh sshd
 install_deb_package $debs_path/openssh-server_${OPENSSH_VERSION_FULL}_*.deb $debs_path/openssh-client_${OPENSSH_VERSION_FULL}_*.deb $debs_path/openssh-sftp-server_${OPENSSH_VERSION_FULL}_*.deb
@@ -537,10 +510,7 @@ if [[ $CONFIGURED_ARCH == amd64 ]]; then
     sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT systemctl enable rasdaemon.timer
 fi
 
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libffi-dev libssl-dev
-
 {% if include_bootchart == 'y' %}
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install systemd-bootchart
 sudo tee $FILESYSTEM_ROOT_ETC/systemd/bootchart.conf > /dev/null <<EOF
 [Bootchart]
 Samples=4500
@@ -552,20 +522,13 @@ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable systemd-bootchart
 {% endif %}
 {% endif %}
 
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install azure-storage==0.36.0
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-watchdog
+host_pip3 install azure-storage==0.36.0
 
 # sonic-ctrmgrd-rs is required by container script
 install_deb_package $debs_path/sonic-ctrmgrd-rs_*.deb
 
 # Install remote Container mgmt package
-# Required even if include_kubernetes != y, as it contains the
-# the container wrapper for docker start/stop/wait commands.
-#
-SONIC_CTRMGMT_WHEEL_NAME=$(basename {{sonic_ctrmgmt_py3_wheel_path}})
-sudo cp {{sonic_ctrmgmt_py3_wheel_path}} $FILESYSTEM_ROOT/$SONIC_CTRMGMT_WHEEL_NAME
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install $SONIC_CTRMGMT_WHEEL_NAME
-sudo rm -rf $FILESYSTEM_ROOT/$SONIC_CTRMGMT_WHEEL_NAME
+install_pip_package {{sonic_ctrmgmt_py3_wheel_path}}
 
 {% if include_kubernetes == "y" %}
 # Point to kubelet to /etc/resolv.conf
@@ -758,23 +721,19 @@ sudo chmod a+x $FILESYSTEM_ROOT/usr/sbin/policy-rc.d
 install_deb_package {{installer_debs.strip()}}
 
 {% if installer_debs.strip() -%}
+HOLD_PKGS=()
 {% for deb in installer_debs.strip().split(' ') -%}
-
-# For some SONiC patch packages, Debian offcial version may higher than SONiC version
-# When install SONiC packages, fix broken install by 'apt-get -y install -f' may upgrade some installed SONiC packages to Debian offical version
-# Check and install upgraded SONiC package again, if install failed, need manually check and fix SONiC package version issue
 PACKAGE_NAME=$(dpkg-deb -f {{deb}} Package)
 PACKAGE_VERSION=$(dpkg-deb -f {{deb}} Version)
 INSTALLED_VERSION=$(sudo chroot $FILESYSTEM_ROOT dpkg-query --showformat='${Version}' --show $PACKAGE_NAME || true)
 if [ "$INSTALLED_VERSION" != "" ] && [ "$INSTALLED_VERSION" != "$PACKAGE_VERSION" ]; then
     install_deb_package {{deb}}
 fi
-
-## SONiC packages may have lower version than Debian offical package, install offical Debian package will break feature
-## Hold installed packages to prevent these packages be upgrade by apt commands in this file
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark hold $PACKAGE_NAME
-
+HOLD_PKGS+=("$PACKAGE_NAME")
 {% endfor %}
+if [[ -n "${HOLD_PKGS[*]:-}" ]]; then
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark hold "${HOLD_PKGS[@]}"
+fi
 {% endif %}
 
 ## Run depmod command for target kernel modules
@@ -1001,12 +960,12 @@ sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT docker $SONIC_NATIV
 sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT docker $SONIC_NATIVE_DOCKERD_FOR_DOCKERFS tag linuxgeneva-microsoft.azurecr.io/distroless/genevafluentd_td-agent:${MASTER_FLUENTD_VERSION} linuxgeneva-microsoft.azurecr.io/distroless/genevafluentd_td-agent:latest
 echo "kubernetes master docker images pull complete"
 # Install python packages for mdm metrics collection service usage
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install psutil
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install statsd
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install kubernetes
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install pyOpenSSL
+host_pip3 install psutil
+host_pip3 install statsd
+host_pip3 install kubernetes
+host_pip3 install pyOpenSSL
 # Install python packages to upload and download etcd backup files for backup and restore service usage
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install azure-storage-blob azure-identity azure-keyvault-secrets
+host_pip3 install azure-storage-blob azure-identity azure-keyvault-secrets
 sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable kubelet.service
 # Add kubernetes master entrance
 sudo cp files/image_config/kubernetes/kubernetes_master_entrance.service ${FILESYSTEM_ROOT_USR_LIB_SYSTEMD_SYSTEM}/
@@ -1138,14 +1097,13 @@ sudo cp $BUILD_TEMPLATES/sonic.target $FILESYSTEM_ROOT_USR_LIB_SYSTEMD_SYSTEM
 sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable sonic.target
 
 # All Python development packages must be removed, as they will conflict with the dependencies of the Python FIPS packages
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y python3-dev
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y libpython3-dev
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y '^python3\.[0-9]+-dev'
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y '^libpython3\.[0-9]+-dev'
-
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config
+if sudo chroot $FILESYSTEM_ROOT dpkg-query -W -f='${Status}\n' python3-dev libpython3-dev libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config 2>/dev/null | grep -q 'install ok installed'; then
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y \
+        python3-dev libpython3-dev '^python3\.[0-9]+-dev' '^libpython3\.[0-9]+-dev' \
+        libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get autoremove -y
+fi
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -o Dir::Cache::Archives=/var/cache/apt/archives/ clean -y
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get autoremove -y
 
 {% for file in installer_extra_files.split(' ') -%}
 {% if file.strip() -%}
@@ -1270,7 +1228,8 @@ sudo LANG=C chroot $FILESYSTEM_ROOT /tmp/mask_disabled_services.py
 sudo rm -rf $FILESYSTEM_ROOT/tmp/mask_disabled_services.py
 
 
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-dbus
+sudo chroot $FILESYSTEM_ROOT dpkg -s python3-dbus >/dev/null 2>&1 || \
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-dbus
 
 {% if installer_python_debs.strip() -%}
 # Install FIPS python package will break apt-get purge command, so install after all purge command finish 
@@ -1281,11 +1240,14 @@ fi
 
 
 {% if installer_debs.strip() -%}
+## Unhold installed packages in one batch to allow these packages be upgraded after SONiC installed
+UNHOLD_PKGS=()
 {% for deb in installer_debs.strip().split(' ') -%}
-## Unhold installed packages to allow these packages be upgrade after SONiC installed
-PACKAGE_NAME=$(dpkg-deb -f {{deb}} Package)
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark unhold $PACKAGE_NAME
+UNHOLD_PKGS+=("$(dpkg-deb -f {{deb}} Package)")
 {% endfor %}
+if [[ -n "${UNHOLD_PKGS[*]:-}" ]]; then
+    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark unhold "${UNHOLD_PKGS[@]}"
+fi
 {% endif %}
 
 ## Enable MULTIDB

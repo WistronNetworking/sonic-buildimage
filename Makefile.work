@@ -408,6 +408,7 @@ endif
     DOCKER_RUN += --add-host=distcc-host:host-gateway
     DOCKER_RUN += -v /opt/sonic-x86-bin:/opt/sonic-x86-bin:ro
     DOCKER_RUN += -v /opt/sonic-x86-j2:/opt/sonic-x86-j2:ro
+    DOCKER_RUN += -v /opt/sonic-x86-pip:/opt/sonic-x86-pip:ro
     DOCKER_RUN += -v /home/samurai/sonic-ccache-fast:/ccache:rw
     DOCKER_RUN += -v /home/samurai/sonic-prebuilt-kernel-202511:/prebuilt_kernel:ro
     DOCKER_RUN += -e DOCKER_BUILDKIT=1
