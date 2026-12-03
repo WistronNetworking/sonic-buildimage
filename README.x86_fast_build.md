@@ -87,7 +87,7 @@ sudo systemctl enable --now cpu-performance.service
 
 ```bash
 REPO_DIR="$HOME/sonic-buildimage-202511-fast"
-git clone git@github.com:WistronNetworking/sonic-buildimage.git -b 202511-phase2.5-fast "$REPO_DIR"
+git clone git@github.com:WistronNetworking/sonic-buildimage.git -b dev-202511-x86_build "$REPO_DIR"
 
 mkdir -p \
   "$HOME/sonic-dpkg-cache-fast/vcache" \
