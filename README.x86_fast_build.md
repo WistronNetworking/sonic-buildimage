@@ -197,6 +197,8 @@ make init
 make configure PLATFORM=marvell-prestera PLATFORM_ARCH=arm64
 ```
 
+`make init` 先從各 submodule 的遠端取得已發布的基底版本，再使用 `wistron_patches/x86-submodules/` 還原 Wistron 提交。若手動執行 `git submodule update`，請在建置前再執行一次 `make init`。完成後，主 repo 的 `git submodule status` 會在這些 submodule 前顯示 `+`，因為工作目錄使用套用 Wistron patch 後的提交。
+
 ### 6.2 建立個人化建置設定 `rules/config.user`
 
 ```bash

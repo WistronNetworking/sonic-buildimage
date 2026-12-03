@@ -715,6 +715,7 @@ showtag:
 
 init :
 	$(Q)git submodule update --init --recursive
+	$(Q)./scripts/restore_x86_submodule_commits.sh
 	$(Q)git submodule foreach --recursive '[ -f .git ] && echo "gitdir: $$(realpath --relative-to=. $$(cut -d" " -f2 .git))" > .git'
 
 .ONESHELL : reset

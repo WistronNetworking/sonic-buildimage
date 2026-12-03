@@ -1,0 +1,9 @@
+From 3a1bfb62c584ac3e1a6ed6d7e560205abf87d773 Mon Sep 17 00:00:00 2001
+From: samurai <samurai@local>
+Date: Wed, 2 Dec 2026 10:52:06 +0800
+Subject: [PATCH] Local Wistron/Phase2 build patches
+
+
+diff --git a/debian/rules b/debian/rules
+old mode 100644
+new mode 100755
