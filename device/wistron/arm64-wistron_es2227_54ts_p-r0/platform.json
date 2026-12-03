@@ -182,7 +182,10 @@
             {
                 "name": "Ethernet53"
             }
-        ]
+        ],
+        "disk": {
+            "device": "/dev/mmcblk0"
+        }
     },
     "interfaces": {
         "Ethernet0": {

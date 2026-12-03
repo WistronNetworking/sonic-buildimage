@@ -40,11 +40,12 @@ docker cp -L $DOCKER_CONTAINER:/etc/os-release $TARGET_VERSIONS_PATH/
 docker cp -L $DOCKER_CONTAINER:/usr/local/share/buildinfo/pre-versions $TARGET_VERSIONS_PATH/
 docker cp -L $DOCKER_CONTAINER:/usr/local/share/buildinfo/post-versions $TARGET_VERSIONS_PATH/
 
-# Save the cache contents from docker build
-IMAGENAME=${DOCKER_IMAGE_TAG} j2 files/build_templates/build_docker_cache.j2 > ${DOCKER_FILE}.cleanup
+# Save the cache contents from docker build without BuildKit platform lookup issues
+mkdir -p target/vcache/${DOCKER_IMAGE_NAME}
+docker cp -L ${DOCKER_CONTAINER}:/cache.tgz target/vcache/${DOCKER_IMAGE_NAME}/cache.tgz 2>/dev/null || true
+printf "FROM %s\nRUN rm -f /cache.tgz\n" "${DOCKER_IMAGE_TAG}" > ${DOCKER_PATH}/Dockerfile.cleanup
 docker tag ${DOCKER_IMAGE_TAG} tmp-${DOCKER_IMAGE_TAG}
-DOCKER_BUILDKIT=1 docker build -f ${DOCKER_PATH}/Dockerfile.cleanup  --target output -o target/vcache/${DOCKER_IMAGE_NAME} ${DOCKER_PATH}
-DOCKER_BUILDKIT=1 docker build -f ${DOCKER_PATH}/Dockerfile.cleanup  --no-cache --target final --tag ${DOCKER_IMAGE_TAG} ${DOCKER_PATH}
+DOCKER_BUILDKIT=1 docker build --platform=linux/${ARCH:-arm64} -f ${DOCKER_PATH}/Dockerfile.cleanup --no-cache --tag ${DOCKER_IMAGE_TAG} ${DOCKER_PATH}
 docker rmi tmp-${DOCKER_IMAGE_TAG}
 docker cp -L $DOCKER_CONTAINER:/usr/local/share/buildinfo/log ${BUILD_LOG_PATH}/
 

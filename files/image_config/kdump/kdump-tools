@@ -1,5 +1,9 @@
 # Default configuration
-KDUMP_CMDLINE_APPEND="irqpoll nr_cpus=1 nousb systemd.unit=kdump-tools.service ata_piix.prefer_ms_hyperv=0"
+if [ "$(uname -m)" = "aarch64" ]; then
+    KDUMP_CMDLINE_APPEND="nr_cpus=1 reset_devices nousb systemd.unit=kdump-tools-dump.service ata_piix.prefer_ms_hyperv=0"
+else
+    KDUMP_CMDLINE_APPEND="irqpoll nr_cpus=1 nousb systemd.unit=kdump-tools.service ata_piix.prefer_ms_hyperv=0"
+fi
 
 # ---------------------------------------------------------------------------
 # Additional Kdump environment settings used in SONiC

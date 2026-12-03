@@ -37,6 +37,10 @@
 {% if DEVICE_METADATA is defined and DEVICE_METADATA['localhost'] is defined and DEVICE_METADATA['localhost']['type'] is defined and 'Mgmt' in DEVICE_METADATA['localhost']['type'] %}
 		    "cir":"300",
 		    "cbs":"300",
+{% elif DEVICE_METADATA is defined and DEVICE_METADATA['localhost'] is defined and DEVICE_METADATA['localhost']['platform'] is defined and DEVICE_METADATA['localhost']['platform'] in ['arm64-wistron_es1227_36ts_p-r0', 'arm64-wistron_es1227_54ts_p2-r0'] %}
+{# Marvell packet policers use 125-PPS rate quanta; CIR=100 is rounded down to zero. #}
+		    "cir":"125",
+		    "cbs":"100",
 {% else %}
 		    "cir":"100",
 		    "cbs":"100",

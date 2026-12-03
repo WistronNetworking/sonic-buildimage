@@ -241,10 +241,10 @@ sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y in
 # so the wheel install can manage them. Scoped to these packages, so SONiC inter-wheel
 # deps (sonic-py-common, ...) still resolve. Compiled pkgs (cryptography/cffi/...) stay apt.
 sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed regex click natsort enlighten
-# bcrypt/paramiko/scp also have RECORD-less apt versions the wheel upgrades; use
+# bcrypt/paramiko/scp/requests also have RECORD-less apt versions the wheel upgrades; use
 # --no-deps so we only re-record these (not their compiled deps cryptography/pynacl,
 # which the wheel doesn't upgrade and which stay as the apt-provided versions).
-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed --no-deps bcrypt paramiko scp
+sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed --no-deps bcrypt paramiko scp requests
 
 # Install SONiC Utilities Python package
 install_pip_package {{sonic_utilities_py3_wheel_path}}
@@ -396,6 +396,9 @@ sudo chmod 755 $FILESYSTEM_ROOT/usr/bin/mgmt_oper_status.py
 # Installed smartmontools version should match installed smartmontools in docker-platform-monitor Dockerfile
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install smartmontools
 sudo cp $IMAGE_CONFIGS/smartmontools/smartmontools $FILESYSTEM_ROOT/etc/default/smartmontools
+
+# Install mmc-utils for eMMC storage health
+sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install mmc-utils
 
 # Install custom-built openssh sshd
 install_deb_package $debs_path/openssh-server_${OPENSSH_VERSION_FULL}_*.deb $debs_path/openssh-client_${OPENSSH_VERSION_FULL}_*.deb $debs_path/openssh-sftp-server_${OPENSSH_VERSION_FULL}_*.deb

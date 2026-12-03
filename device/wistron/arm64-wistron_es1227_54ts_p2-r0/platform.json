@@ -178,7 +178,10 @@
             {
                 "name": "Ethernet54"
             }
-        ]
+        ],
+        "disk": {
+            "device": "/dev/mmcblk0"
+        }
     },
     "interfaces": {
         "Ethernet1": {

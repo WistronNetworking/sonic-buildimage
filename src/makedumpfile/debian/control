@@ -1,0 +1,21 @@
+Source: makedumpfile
+Section: utils
+Priority: optional
+Maintainer: SONiC <sonic@microsoft.com>
+Build-Depends: debhelper-compat (= 13),
+               libelf-dev,
+               libdw-dev,
+               zlib1g-dev,
+               liblzo2-dev,
+               libzstd-dev
+Standards-Version: 4.6.0
+
+Package: makedumpfile
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends},
+         liblzo2-2,
+         libzstd1
+Description: VMcore extraction tool
+ makedumpfile makes a small DUMPFILE by compressing dump data or
+ by excluding unnecessary pages for analysis. This version includes
+ ARM64 VA Bits 52 support fix.

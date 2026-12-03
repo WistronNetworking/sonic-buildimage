@@ -12,6 +12,13 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Pass the image_version to container
 ENV IMAGE_VERSION=$image_version
 
+# Use the Debian CDN instead of the Azure archive mirror, which can time out
+# when fetching packages from the WSL builder.
+RUN sed -i \
+        -e 's|http://debian-archive.trafficmanager.net/debian-security/|https://deb.debian.org/debian-security/|g' \
+        -e 's|http://debian-archive.trafficmanager.net/debian/|https://deb.debian.org/debian/|g' \
+        /etc/apt/sources.list
+
 # Install required packages
 RUN apt-get update &&   \
     apt-get install -y  \
@@ -32,7 +39,8 @@ RUN apt-get update &&   \
         pciutils        \
         nvme-cli        \
         ethtool         \
-        xxd
+        xxd             \
+        mmc-utils
 {% if sonic_asic_platform == 'mellanox' %}
 RUN apt-get install -y dbus
 {% endif %}

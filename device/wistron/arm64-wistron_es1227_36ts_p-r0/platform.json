@@ -74,7 +74,10 @@
             {
                 "name": "Ethernet36"
             }
-        ]
+        ],
+        "disk": {
+            "device": "/dev/mmcblk0"
+        }
     },
     "interfaces": {
         "Ethernet1": {

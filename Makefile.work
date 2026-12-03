@@ -285,7 +285,7 @@ BUILD_TIMESTAMP := $(shell date +%Y%m%d\.%H%M%S)
 
 # Create separate Docker lockfiles for saving vs. loading an image.
 ifeq ($(DOCKER_LOCKDIR),)
-override DOCKER_LOCKDIR := /tmp/docklock
+override DOCKER_LOCKDIR := /tmp/docklock-fast
 endif
 DOCKER_LOCKFILE_SAVE := $(DOCKER_LOCKDIR)/docker_save.lock
 $(shell mkdir -m 0777 -p $(DOCKER_LOCKDIR))
@@ -387,43 +387,52 @@ endif
 endif
 
 ifneq ($(filter y, $(MULTIARCH_QEMU_ENVIRON) $(CROSS_BUILD_ENVIRON)),)
+MARCH_NAME ?= march-fast
 ifeq ($(DOCKER_DATA_ROOT_FOR_MULTIARCH),)
-	DOCKER_DATA_ROOT_FOR_MULTIARCH := /var/lib/march/docker
+	DOCKER_DATA_ROOT_FOR_MULTIARCH := /var/lib/$(MARCH_NAME)/docker
 endif
     # Multiarch docker cannot start dockerd service due to iptables cannot run over different arch kernel
     SONIC_SERVICE_DOCKERD_FOR_MULTIARCH=y
-    SONIC_NATIVE_DOCKERD_FOR_MULTIARCH := dockerd  --experimental=true --storage-driver=vfs \
-        --data-root=$(DOCKER_DATA_ROOT_FOR_MULTIARCH) --exec-root=/var/run/march/docker/ \
-        -H unix:///var/run/march/docker.sock -p /var/run/march/docker.pid
+    SONIC_NATIVE_DOCKERD_FOR_MULTIARCH := dockerd  --experimental=true \
+        --data-root=$(DOCKER_DATA_ROOT_FOR_MULTIARCH) --exec-root=/var/run/$(MARCH_NAME)/docker/ \
+        -H unix:///var/run/$(MARCH_NAME)/docker.sock -p /var/run/$(MARCH_NAME)/docker.pid
 
 ifneq ($(DOCKER_CONFIG_FILE_FOR_MULTIARCH),)
     SONIC_NATIVE_DOCKERD_FOR_MULTIARCH += --config-file=$(DOCKER_CONFIG_FILE_FOR_MULTIARCH)
 endif
 
-    DOCKER_RUN += -v /var/run/march/docker.sock:/var/run/docker.sock
-    DOCKER_RUN += -v /var/run/march/docker.pid:/var/run/docker.pid
-    DOCKER_RUN += -v /var/run/march/docker:/var/run/docker
-    DOCKER_RUN += -v $(DOCKER_DATA_ROOT_FOR_MULTIARCH):/var/lib/docker
-    SONIC_USERFACL_DOCKERD_FOR_MULTIARCH := setfacl -m user:$(USER):rw /var/run/march/docker.sock
+    DOCKER_RUN += -v /var/run/$(MARCH_NAME)/docker.sock:/var/run/docker.sock
+    DOCKER_RUN += -v /var/run/$(MARCH_NAME)/docker.pid:/var/run/docker.pid
+    DOCKER_RUN += -v /var/run/$(MARCH_NAME)/docker:/var/run/docker
+    DOCKER_RUN += -v $(DOCKER_DATA_ROOT_FOR_MULTIARCH):/var/lib/$(MARCH_NAME)/docker
+    DOCKER_RUN += --add-host=distcc-host:host-gateway
+    DOCKER_RUN += -v /opt/sonic-x86-bin:/opt/sonic-x86-bin:ro
+    DOCKER_RUN += -v /home/samurai/sonic-ccache-fast:/ccache:rw
+    DOCKER_RUN += -v /home/samurai/sonic-prebuilt-kernel-202511:/prebuilt_kernel:ro
+    DOCKER_RUN += -e DOCKER_BUILDKIT=1
+    DOCKER_RUN += -e PREBUILT_KERNEL_DIR=/prebuilt_kernel
+    DOCKER_RUN += -e CCACHE_DIR=/ccache -e CCACHE_PREFIX=distcc -e DISTCC_FALLBACK=1
+    DOCKER_RUN += -e DISTCC_HOSTS=$(if $(filter trixie,$(BLDENV)),distcc-host:3633/64$(comma)lzo,distcc-host:3632/64$(comma)lzo)
+    SONIC_USERFACL_DOCKERD_FOR_MULTIARCH := bash -c 'chmod 755 /var/run/$(MARCH_NAME) && setfacl -m user:$(USER):rw /var/run/$(MARCH_NAME)/docker.sock'
 
     #Override Native config to prevent docker service
     SONIC_CONFIG_USE_NATIVE_DOCKERD_FOR_BUILD=y
 
-    DOCKER_MULTIARCH_CHECK := docker run --rm --privileged multiarch/qemu-user-static --reset -p yes --credential yes
+    DOCKER_MULTIARCH_CHECK := grep -q "enabled" /proc/sys/fs/binfmt_misc/qemu-aarch64 && grep -qE "flags:.*(F.*C|C.*F)" /proc/sys/fs/binfmt_misc/qemu-aarch64
 
-    DOCKER_SERVICE_SAFE_KILLER :=  (MARCH_PID=`ps -eo pid,cmd | grep "[0-9] dockerd.*march" | awk '{print $$1}'`; echo "Killing march docker $$MARCH_PID"; [ -z "$$MARCH_PID" ] || sudo kill -9 "$$MARCH_PID";)
-    DOCKER_SERVICE_MULTIARCH_CHECK := ($(DOCKER_SERVICE_SAFE_KILLER); sudo rm -fr /var/run/march/; (echo "Starting docker march service..."; sudo $(SONIC_NATIVE_DOCKERD_FOR_MULTIARCH) &) &>/dev/null ; sleep 2; sudo $(SONIC_USERFACL_DOCKERD_FOR_MULTIARCH);)
+    DOCKER_SERVICE_SAFE_KILLER :=  (MARCH_PID=`ps -eo pid,cmd | grep "[0-9] dockerd.*--exec-root=/var/run/$(MARCH_NAME)/docker/" | awk '{print $$1}'`; echo "Killing $(MARCH_NAME) docker $$MARCH_PID"; [ -z "$$MARCH_PID" ] || sudo kill -9 "$$MARCH_PID";)
+    DOCKER_SERVICE_MULTIARCH_CHECK := ($(DOCKER_SERVICE_SAFE_KILLER); sudo rm -fr /var/run/$(MARCH_NAME)/; (echo "Starting docker $(MARCH_NAME) service..."; sudo $(SONIC_NATIVE_DOCKERD_FOR_MULTIARCH) &) &>/dev/null ; sleep 3; sudo $(SONIC_USERFACL_DOCKERD_FOR_MULTIARCH);)
 
     # Docker service to load the compiled dockers-*.gz
     # docker 19.0 version above has path/length restriction, so replaced it with soft link in /tmp/
     # Also dockerd does mkdir on the provided softlink, so used two level path "d/d"
-    D_ROOT=/tmp/d/d
-    SONIC_NATIVE_DOCKERD_FOR_DOCKERFS := rm -fr $(PWD)/dockerfs; mkdir -p $(PWD)/dockerfs; sudo rm -fr /tmp/d; mkdir -p /tmp/d; ln -s -f $(PWD)/dockerfs $(D_ROOT); \
-					sudo dockerd --storage-driver=overlay2 --iptables=false \
+    D_ROOT=/tmp/d-fast/d
+    SONIC_NATIVE_DOCKERD_FOR_DOCKERFS := mkdir -p $(PWD)/dockerfs; sudo find $(PWD)/dockerfs -mindepth 1 -maxdepth 1 -exec rm -rf {} +; sudo rm -fr /tmp/d-fast; mkdir -p /tmp/d-fast; ln -s -f $(PWD)/dockerfs $(D_ROOT); \
+					sudo dockerd --iptables=false \
 					--data-root $(D_ROOT)/var/lib/docker/ --exec-root=$(D_ROOT)/var/run/docker/ \
 					-H unix://$(D_ROOT)/var/run/docker.sock -p $(D_ROOT)/var/run/docker.pid &
-    SONIC_USERFACL_DOCKERD_FOR_DOCKERFS := setfacl -m user:$(USER):rw $(D_ROOT)/var/run/docker.sock
-    DOCKER_SERVICE_DOCKERFS_CHECK := (sudo docker -H unix://$(D_ROOT)/var/run/docker.sock info &> /dev/null && sudo kill -9 `sudo cat $(D_ROOT)/var/run/docker.pid`  && false) || (echo "Starting docker build service..."; (sudo $(SONIC_NATIVE_DOCKERD_FOR_DOCKERFS) ) &> /tmp/dockerfs.log ; sleep 1; sudo $(SONIC_USERFACL_DOCKERD_FOR_DOCKERFS);)
+    SONIC_USERFACL_DOCKERD_FOR_DOCKERFS := bash -c 'chmod 755 $(D_ROOT)/var/run $(D_ROOT)/var/run/docker && setfacl -m user:$(USER):rw $(D_ROOT)/var/run/docker.sock'
+    DOCKER_SERVICE_DOCKERFS_CHECK := (sudo docker -H unix://$(D_ROOT)/var/run/docker.sock info &> /dev/null && sudo kill -9 `sudo cat $(D_ROOT)/var/run/docker.pid`  && false) || (echo "Starting docker build service..."; (sudo $(SONIC_NATIVE_DOCKERD_FOR_DOCKERFS) ) &> /tmp/dockerfs-fast.log ; sleep 3; sudo $(SONIC_USERFACL_DOCKERD_FOR_DOCKERFS);)
 
 endif
 
@@ -446,7 +455,7 @@ DOCKER_SLAVE_BASE_BUILD = docker build --no-cache \
 DOCKER_BASE_PULL = docker pull \
 			$(REGISTRY_SERVER):$(REGISTRY_PORT)$(REGISTRY_SERVER_PATH)/$(SLAVE_BASE_IMAGE):$(SLAVE_BASE_TAG)
 
-DOCKER_USER_BUILD = docker build --no-cache \
+DOCKER_USER_BUILD = DOCKER_BUILDKIT=0 docker build --no-cache \
 	       --build-arg user=$(USER) \
 	       --build-arg uid=$(shell id -u) \
 	       --build-arg guid=$(shell id -g) \
@@ -676,8 +685,8 @@ reset :
 	    sudo rm -rf fsroot*;
 	    if [ "$(MULTIARCH_QEMU_ENVIRON)" == y ] && [[ "$(CONFIGURED_ARCH)" == "armhf" || "$(CONFIGURED_ARCH)" ==  "arm64" ]]; then
 	        echo "Stopping march $(CONFIGURED_ARCH) docker"
-	        sudo kill -9 `sudo cat /var/run/march/docker.pid` || true
-	        sudo rm -f /var/run/march/docker.pid || true
+	        sudo kill -9 `sudo cat /var/run/$(MARCH_NAME)/docker.pid` || true
+	        sudo rm -f /var/run/$(MARCH_NAME)/docker.pid || true
 	    fi
 	    git clean -xfdf;
 	    git reset --hard;

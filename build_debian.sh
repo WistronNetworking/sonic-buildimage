@@ -94,6 +94,8 @@ sudo SONIC_VERSION_CACHE=${SONIC_VERSION_CACHE} \
 
 
 sudo chown root:root $FILESYSTEM_ROOT
+sudo mkdir -p $FILESYSTEM_ROOT/etc/dpkg/dpkg.cfg.d
+echo 'force-unsafe-io' | sudo tee $FILESYSTEM_ROOT/etc/dpkg/dpkg.cfg.d/01-sonic-unsafe-io > /dev/null
 
 ## Config hostname and hosts, otherwise 'sudo ...' will complain 'sudo: unable to resolve host ...'
 sudo LANG=C chroot $FILESYSTEM_ROOT /bin/bash -c "echo '$HOSTNAME' > /etc/hostname"
@@ -361,7 +363,6 @@ sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y in
     cgroup-tools            \
     ipmitool                \
     ndisc6                  \
-    makedumpfile            \
     conntrack               \
     python3                 \
     python3-pip             \
@@ -384,6 +385,16 @@ sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y in
     ethtool                 \
     zstd                    \
     nvme-cli
+
+## Install self-built makedumpfile (with ARM64 VA Bits 52 fix)
+echo '[INFO] Install self-built makedumpfile'
+sudo cp $debs_path/makedumpfile_*.deb $FILESYSTEM_ROOT
+basename_makedumpfile=$(basename $debs_path/makedumpfile_*.deb)
+sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT \
+    apt-get -y install --allow-downgrades ./$basename_makedumpfile
+sudo LANG=C chroot $FILESYSTEM_ROOT rm -f /$basename_makedumpfile
+## Keep apt from replacing it with Debian's makedumpfile, which lacks the fix
+sudo LANG=C chroot $FILESYSTEM_ROOT apt-mark hold makedumpfile
 
 sudo cp files/initramfs-tools/pzstd $FILESYSTEM_ROOT/etc/initramfs-tools/hooks/pzstd
 sudo chmod +x $FILESYSTEM_ROOT/etc/initramfs-tools/hooks/pzstd
@@ -832,6 +843,7 @@ if [ "$BUILD_REDUCE_IMAGE_SIZE" = "y" ]; then
       --remove-licenses
 fi
 
+sudo rm -f $FILESYSTEM_ROOT/etc/dpkg/dpkg.cfg.d/01-sonic-unsafe-io
 sudo mksquashfs $FILESYSTEM_ROOT $FILESYSTEM_SQUASHFS -comp zstd -b 1M -e boot -e var/lib/docker -e $PLATFORM_DIR
 
 ## Reduce /boot permission

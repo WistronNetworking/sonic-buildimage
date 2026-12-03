@@ -121,3 +121,6 @@ sources.list.*
 
 # Generated mirror configs
 apt-retries-count
+
+# Local dockerfs tmpfs mountpoint
+dockerfs/

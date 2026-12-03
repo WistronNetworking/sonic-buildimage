@@ -27,4 +27,11 @@ RUN su $user -c "git config --global user.email $user@contoso.com"
 # Add user to sudoers
 RUN echo "$user ALL=(ALL) NOPASSWD:ALL" >>/etc/sudoers
 
+# Phase 2 acceleration: distcc + ccache + native x86_64 compression tools
+RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends distcc ccache && update-ccache-symlinks && rm -rf /var/lib/apt/lists/*
+RUN printf 'cache_dir = /ccache\nprefix_command = distcc\nmax_size = 30G\ncompression = true\ncompression_level = 1\nsloppiness = locale,time_macros\numask = 000\n' > /etc/ccache.conf && \
+    mkdir -p /etc/distcc && \
+    printf 'distcc-host:3633/64,lzo\n' > /etc/distcc/hosts
+ENV PATH="/usr/lib/ccache:/opt/sonic-x86-bin/bin:$PATH"
+
 USER $user
