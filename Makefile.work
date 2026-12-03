@@ -407,6 +407,7 @@ endif
     DOCKER_RUN += -v $(DOCKER_DATA_ROOT_FOR_MULTIARCH):/var/lib/$(MARCH_NAME)/docker
     DOCKER_RUN += --add-host=distcc-host:host-gateway
     DOCKER_RUN += -v /opt/sonic-x86-bin:/opt/sonic-x86-bin:ro
+    DOCKER_RUN += -v /opt/sonic-x86-j2:/opt/sonic-x86-j2:ro
     DOCKER_RUN += -v /home/samurai/sonic-ccache-fast:/ccache:rw
     DOCKER_RUN += -v /home/samurai/sonic-prebuilt-kernel-202511:/prebuilt_kernel:ro
     DOCKER_RUN += -e DOCKER_BUILDKIT=1
@@ -418,6 +419,10 @@ endif
     DOCKER_RUN += -v /opt/sonic-x86-bin/bin/go:$(if $(filter trixie,$(BLDENV)),/usr/lib/go-1.24/bin/go,/usr/lib/go-1.19/bin/go):ro
     DOCKER_RUN += -e GO=/opt/sonic-x86-bin/bin/go
     DOCKER_RUN += -v /opt/sonic-x86-rust:/opt/sonic-x86-rust:ro -e SONIC_X86_RUST=1
+    DOCKER_RUN += -v /home/samurai/sonic-phase2-infra/sudoers-x86-path:/etc/sudoers.d/99-sonic-x86-path:ro
+    DOCKER_RUN += -v /home/samurai/sonic-fsroot-cache:/fsroot_cache:rw
+    DOCKER_RUN += -e SONIC_FSROOT_TMPFS=1
+    DOCKER_RUN += -e SONIC_SAVE_REPACK_CACHE=$(SONIC_SAVE_REPACK_CACHE)
     SONIC_USERFACL_DOCKERD_FOR_MULTIARCH := bash -c 'chmod 755 /var/run/$(MARCH_NAME) && setfacl -m user:$(USER):rw /var/run/$(MARCH_NAME)/docker.sock'
 
     #Override Native config to prevent docker service

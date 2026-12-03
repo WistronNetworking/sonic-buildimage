@@ -108,7 +108,7 @@ install_deb_package_lazy() {
     sudo cp $deb_packages $FILESYSTEM_ROOT/
     basename_deb_packages=$(basename -a $@)
     sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT dpkg -i $basename_deb_packages || \
-        sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install -f --download-only
+        sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y -o Dir::Cache::Archives=/var/cache/apt/archives/ install -f --download-only
     ( cd $FILESYSTEM_ROOT; sudo rm -f $basename_deb_packages )
 }
 
@@ -857,6 +857,70 @@ fi
 
 sudo mkdir $FILESYSTEM_ROOT/target
 sudo mount --bind target $FILESYSTEM_ROOT/target
+if [[ ($MULTIARCH_QEMU_ENVIRON == y || $CROSS_BUILD_ENVIRON == y) && -x /opt/sonic-x86-bin/bin/docker-x86 ]]; then
+NATIVE_DOCKER_HOST="unix://$(pwd)/dockerfs/var/run/docker.sock"
+sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 info
+DOCKER_LOAD_FILES=()
+DOCKER_LOAD_NAMES=()
+DOCKER_LOAD_DBG_BASES=()
+{% for docker_installation_target in installer_images.strip().split() -%}
+{% set pkgname, docker_build_path, machine, image = docker_installation_target.split('|') %}
+{% set imagefilepath = image.split(':')|first -%}
+{% set imagefilename = imagefilepath.split('/')|last -%}
+{% set imagename = imagefilename.split('.')|first -%}
+if [[ -z "{{machine}}" || -n "{{machine}}" && $TARGET_MACHINE == "{{machine}}" ]]; then
+DOCKER_LOAD_FILES+=("{{imagefilepath}}")
+DOCKER_LOAD_NAMES+=("{{imagename}}")
+{% if imagename.endswith('-dbg') %}
+{% set imagebasename = imagename.replace('-dbg', '') -%}
+DOCKER_LOAD_DBG_BASES+=("{{imagebasename}}")
+{% else %}
+DOCKER_LOAD_DBG_BASES+=("")
+{% endif %}
+fi
+{% endfor %}
+
+DOCKER_LOAD_JOBS=${SONIC_DOCKER_LOAD_JOBS:-6}
+LOAD_PIDS=()
+for imgfile in "${DOCKER_LOAD_FILES[@]}"; do
+    while [ "$(jobs -rp | wc -l)" -ge "$DOCKER_LOAD_JOBS" ]; do
+        sleep 0.2
+    done
+    (
+        set -o pipefail
+        case "$imgfile" in
+            *.gz) /opt/sonic-x86-bin/bin/pigz -dc -p 8 "$imgfile" ;;
+            *) cat "$imgfile" ;;
+        esac | sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 load
+    ) &
+    LOAD_PIDS+=($!)
+done
+LOAD_FAIL=0
+for pid in "${LOAD_PIDS[@]}"; do
+    wait "$pid" || LOAD_FAIL=1
+done
+[ "$LOAD_FAIL" -eq 0 ] || { echo "Parallel docker load failed" >&2; exit 1; }
+
+MANIFEST_TMP="/tmp/manifest_$$.json"
+for i in "${!DOCKER_LOAD_NAMES[@]}"; do
+    imagename="${DOCKER_LOAD_NAMES[$i]}"
+    dbgbase="${DOCKER_LOAD_DBG_BASES[$i]}"
+    sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${imagename}:${SONIC_IMAGE_VERSION}"
+    # Check if manifest exists for ${imagename} and it is a valid JSON
+    sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 inspect "${imagename}:latest" \
+        | /opt/sonic-x86-bin/bin/jq '.[0].Config.Labels["com.azure.sonic.manifest"]' -r > "$MANIFEST_TMP"
+    /opt/sonic-x86-bin/bin/jq -e . "$MANIFEST_TMP" || {
+        >&2 echo "docker image ${imagename} has no manifest or manifest is not a valid JSON"
+        rm -f "$MANIFEST_TMP"
+        exit 1
+    }
+    if [ -n "$dbgbase" ]; then
+        sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${dbgbase}:${SONIC_IMAGE_VERSION}"
+        sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${dbgbase}:latest"
+    fi
+done
+rm -f "$MANIFEST_TMP"
+else
 sudo LANG=C DOCKER_HOST="$DOCKER_HOST" chroot $FILESYSTEM_ROOT docker info
 
 {% for docker_installation_target in installer_images.strip().split() -%}
@@ -881,6 +945,7 @@ sudo LANG=C DOCKER_HOST="$DOCKER_HOST" chroot $FILESYSTEM_ROOT docker tag {{imag
 {% endif %}
 fi
 {% endfor %}
+fi
 
 if [[ $CONFIGURED_PLATFORM == pensando ]]; then
 #Disable rc.local
@@ -1079,7 +1144,7 @@ sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y '^libpython3\.[0-9]+-dev'
 
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config
-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get clean -y
+sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -o Dir::Cache::Archives=/var/cache/apt/archives/ clean -y
 sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get autoremove -y
 
 {% for file in installer_extra_files.split(' ') -%}

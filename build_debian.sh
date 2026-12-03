@@ -63,14 +63,89 @@ if [ "$IMAGE_TYPE" = "aboot" ]; then
     TARGET_BOOTLOADER="aboot"
 fi
 
+
+## Phase 2.6: tmpfs fsroot & persistent apt/pip caches (never leaked into fs.squashfs)
+prepare_fsroot_tmpfs() {
+    if [[ "${SONIC_FSROOT_TMPFS:-0}" == "1" ]]; then
+        mkdir -p "$FILESYSTEM_ROOT"
+        while mountpoint -q "$FILESYSTEM_ROOT" 2>/dev/null; do
+            sudo umount -R "$FILESYSTEM_ROOT" 2>/dev/null || sudo umount -l "$FILESYSTEM_ROOT" || break
+        done
+        sudo find "$FILESYSTEM_ROOT" -mindepth 1 -maxdepth 1 -exec rm -rf {} + 2>/dev/null || true
+        sudo mount -t tmpfs -o size=16G,mode=0755,uid=$(id -u),gid=$(id -g) tmpfs "$FILESYSTEM_ROOT"
+    fi
+}
+
+cleanup_fsroot_tmpfs() {
+    if [[ "${SONIC_FSROOT_TMPFS:-0}" == "1" ]] && mountpoint -q "$FILESYSTEM_ROOT" 2>/dev/null; then
+        while mountpoint -q "$FILESYSTEM_ROOT" 2>/dev/null; do
+            sudo umount -R "$FILESYSTEM_ROOT" 2>/dev/null || sudo umount -l "$FILESYSTEM_ROOT" || break
+        done
+    fi
+}
+
+mount_fsroot_caches() {
+    if [[ -d /fsroot_cache ]]; then
+        sudo mkdir -p /fsroot_cache/apt-archives/partial /fsroot_cache/pip-wheelhouse /fsroot_cache/pip-cache
+        sudo chown -R 0:0 /fsroot_cache/apt-archives /fsroot_cache/pip-wheelhouse /fsroot_cache/pip-cache
+        sudo chmod 755 /fsroot_cache/apt-archives /fsroot_cache/apt-archives/partial /fsroot_cache/pip-wheelhouse /fsroot_cache/pip-cache
+        sudo mkdir -p "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives" \
+            "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse" \
+            "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache" \
+            "$FILESYSTEM_ROOT/etc/xdg/pip" \
+            "$FILESYSTEM_ROOT/etc/apt/apt.conf.d"
+        if ! mountpoint -q "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives" 2>/dev/null; then
+            sudo mount --bind /fsroot_cache/apt-archives "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives"
+        fi
+        if ! mountpoint -q "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse" 2>/dev/null; then
+            sudo mount --bind /fsroot_cache/pip-wheelhouse "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse"
+            sudo mount -o remount,ro,bind "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse"
+        fi
+        if ! mountpoint -q "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache" 2>/dev/null; then
+            sudo mount --bind /fsroot_cache/pip-cache "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache"
+        fi
+        sudo tee "$FILESYSTEM_ROOT/etc/xdg/pip/pip.conf" > /dev/null << 'PIPCONF'
+[global]
+find-links = /var/cache/sonic-wheelhouse
+cache-dir = /var/cache/sonic-pip-cache
+PIPCONF
+        sudo tee "$FILESYSTEM_ROOT/etc/apt/apt.conf.d/99-sonic-keep-cache" > /dev/null << 'APTCONF'
+Dir::Cache::Archives "/var/cache/sonic-apt-archives/";
+Binary::apt::APT::Keep-Downloaded-Packages "true";
+APT::Keep-Downloaded-Packages "true";
+APTCONF
+        trap_push unmount_fsroot_caches
+    fi
+}
+
+unmount_fsroot_caches() {
+    if [[ -d /fsroot_cache/pip-cache/wheels ]]; then
+        sudo find /fsroot_cache/pip-cache/wheels -type f -name '*.whl' -exec cp -n {} /fsroot_cache/pip-wheelhouse/ \; 2>/dev/null || true
+    fi
+    for mp in \
+        "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse" \
+        "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache" \
+        "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives"; do
+        if mountpoint -q "$mp" 2>/dev/null; then
+            sudo umount "$mp" 2>/dev/null || sudo umount -l "$mp" || true
+        fi
+    done
+    sudo rm -f "$FILESYSTEM_ROOT/etc/xdg/pip/pip.conf" "$FILESYSTEM_ROOT/etc/apt/apt.conf.d/99-sonic-keep-cache"
+    sudo rmdir "$FILESYSTEM_ROOT/var/cache/sonic-wheelhouse" "$FILESYSTEM_ROOT/var/cache/sonic-pip-cache" "$FILESYSTEM_ROOT/var/cache/sonic-apt-archives" "$FILESYSTEM_ROOT/etc/xdg/pip" 2>/dev/null || true
+}
+
 ## Check if not a last stage of RFS build
 if [[ $RFS_SPLIT_LAST_STAGE != y ]]; then
 
 ## Prepare the file system directory
-if [[ -d $FILESYSTEM_ROOT ]]; then
-    sudo rm -rf $FILESYSTEM_ROOT || die "Failed to clean chroot directory"
+if [[ "${SONIC_FSROOT_TMPFS:-0}" == "1" ]]; then
+    prepare_fsroot_tmpfs
+else
+    if [[ -d $FILESYSTEM_ROOT ]]; then
+        sudo rm -rf $FILESYSTEM_ROOT || die "Failed to clean chroot directory"
+    fi
+    mkdir -p $FILESYSTEM_ROOT
 fi
-mkdir -p $FILESYSTEM_ROOT
 mkdir -p $FILESYSTEM_ROOT/$PLATFORM_DIR
 touch $FILESYSTEM_ROOT/$PLATFORM_DIR/firsttime
 
@@ -86,6 +161,8 @@ sudo mount proc /proc -t proc || true
 ## Build the host debian base system
 echo '[INFO] Build host debian base system...'
 TARGET_PATH=$TARGET_PATH scripts/build_debian_base_system.sh $CONFIGURED_ARCH $IMAGE_DISTRO $FILESYSTEM_ROOT $http_proxy
+
+mount_fsroot_caches
 
 # Prepare buildinfo
 sudo SONIC_VERSION_CACHE=${SONIC_VERSION_CACHE} \
@@ -603,8 +680,10 @@ if [[ $RFS_SPLIT_FIRST_STAGE == y ]]; then
     ## Wait fuser fully kill the processes
     sudo timeout 15s bash -c 'until LANG=C chroot $0 umount /proc; do sleep 1; done' $FILESYSTEM_ROOT || true
 
+    unmount_fsroot_caches
     sudo rm -f $TARGET_PATH/$RFS_SQUASHFS_NAME
     sudo mksquashfs $FILESYSTEM_ROOT $TARGET_PATH/$RFS_SQUASHFS_NAME -Xcompression-level 1
+    cleanup_fsroot_tmpfs
 
     exit 0
 fi
@@ -616,8 +695,13 @@ if [[ $RFS_SPLIT_LAST_STAGE == y ]]; then
     sudo mount proc /proc -t proc || true
 
     sudo fuser -vm $FILESYSTEM_ROOT || true
-    sudo rm -rf $FILESYSTEM_ROOT
-    sudo unsquashfs -d $FILESYSTEM_ROOT $TARGET_PATH/$RFS_SQUASHFS_NAME
+    if [[ "${SONIC_FSROOT_TMPFS:-0}" == "1" ]]; then
+        prepare_fsroot_tmpfs
+        sudo unsquashfs -f -d $FILESYSTEM_ROOT $TARGET_PATH/$RFS_SQUASHFS_NAME
+    else
+        sudo rm -rf $FILESYSTEM_ROOT
+        sudo unsquashfs -d $FILESYSTEM_ROOT $TARGET_PATH/$RFS_SQUASHFS_NAME
+    fi
 
     ## make / as a mountpoint in chroot env, needed by dockerd
     pushd $FILESYSTEM_ROOT
@@ -626,6 +710,7 @@ if [[ $RFS_SPLIT_LAST_STAGE == y ]]; then
 
     trap_push 'sudo LANG=C chroot $FILESYSTEM_ROOT umount /proc || true'
     sudo LANG=C chroot $FILESYSTEM_ROOT mount proc /proc -t proc
+    mount_fsroot_caches
 fi
 
 ## Version file part 2
@@ -773,6 +858,9 @@ if [[ $TARGET_BOOTLOADER == uboot ]]; then
     fi
 fi
 
+## Harvest wheels & unmount persistent caches before post_run_cleanup / apt-get clean
+unmount_fsroot_caches
+
 # Collect host image version files before cleanup
 SONIC_VERSION_CACHE=${SONIC_VERSION_CACHE}  \
 	DBGOPT="${DBGOPT}" \
@@ -844,6 +932,33 @@ if [ "$BUILD_REDUCE_IMAGE_SIZE" = "y" ]; then
 fi
 
 sudo rm -f $FILESYSTEM_ROOT/etc/dpkg/dpkg.cfg.d/01-sonic-unsafe-io
+if [[ "${SONIC_SAVE_REPACK_CACHE:-0}" == "1" && -d /fsroot_cache ]]; then
+    REPACK_CACHE_DIR="/fsroot_cache/repack-${TARGET_MACHINE}"
+    sudo mkdir -p "$REPACK_CACHE_DIR/fsroot"
+    sudo rsync -aHAX --delete --exclude='var/lib/docker/*' --exclude='proc/*' --exclude='sys/*' --exclude='dev/*' "$FILESYSTEM_ROOT/" "$REPACK_CACHE_DIR/fsroot/"
+    sudo tee "$REPACK_CACHE_DIR/repack.env" > /dev/null << REPACKENV
+SONIC_IMAGE_VERSION="${SONIC_IMAGE_VERSION}"
+ONIE_IMAGE_PART_SIZE="${ONIE_IMAGE_PART_SIZE}"
+ONIEIMAGE_VERSION="${ONIEIMAGE_VERSION}"
+TARGET_MACHINE="${TARGET_MACHINE}"
+IMAGE_TYPE="${IMAGE_TYPE}"
+CONFIGURED_ARCH="${CONFIGURED_ARCH}"
+CONFIGURED_PLATFORM="${CONFIGURED_PLATFORM}"
+TARGET_PLATFORM="${TARGET_PLATFORM}"
+PLATFORM_DIR="${PLATFORM_DIR}"
+FILESYSTEM_SQUASHFS="${FILESYSTEM_SQUASHFS}"
+FILESYSTEM_DOCKERFS="${FILESYSTEM_DOCKERFS}"
+INSTALLER_PAYLOAD="${INSTALLER_PAYLOAD}"
+OUTPUT_ONIE_IMAGE="${OUTPUT_ONIE_IMAGE}"
+SECURE_UPGRADE_MODE="${SECURE_UPGRADE_MODE}"
+USERNAME="${USERNAME}"
+PASSWORD="${PASSWORD}"
+TARGET_PATH="${TARGET_PATH}"
+kversion="${kversion}"
+SONIC_ENABLE_IMAGE_SIGNATURE="${SONIC_ENABLE_IMAGE_SIGNATURE}"
+BUILD_REDUCE_IMAGE_SIZE="${BUILD_REDUCE_IMAGE_SIZE}"
+REPACKENV
+fi
 sudo mksquashfs $FILESYSTEM_ROOT $FILESYSTEM_SQUASHFS -comp zstd -b 1M -e boot -e var/lib/docker -e $PLATFORM_DIR
 
 ## Reduce /boot permission
@@ -874,3 +989,9 @@ fi
 ## Compress together with /boot, /var/lib/docker and $PLATFORM_DIR as an installer payload zip file
 pushd $FILESYSTEM_ROOT && sudo tar -I pigz -cf platform.tar.gz -C $PLATFORM_DIR . && sudo zip -n .gz $OLDPWD/$INSTALLER_PAYLOAD -r boot/ platform.tar.gz; popd
 sudo zip -g -n .squashfs:.gz $INSTALLER_PAYLOAD $FILESYSTEM_SQUASHFS $FILESYSTEM_DOCKERFS
+if [[ "${SONIC_SAVE_REPACK_CACHE:-0}" == "1" && -d /fsroot_cache ]]; then
+    REPACK_CACHE_DIR="/fsroot_cache/repack-${TARGET_MACHINE}"
+    sudo cp -f "$FILESYSTEM_SQUASHFS" "$REPACK_CACHE_DIR/$FILESYSTEM_SQUASHFS"
+    sudo cp -f "$FILESYSTEM_DOCKERFS" "$REPACK_CACHE_DIR/$FILESYSTEM_DOCKERFS"
+fi
+cleanup_fsroot_tmpfs
