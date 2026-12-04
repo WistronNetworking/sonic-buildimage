@@ -1,0 +1,215 @@
+From 1bea660b68942aed408136e05be9eecf39bf535f Mon Sep 17 00:00:00 2001
+From: samurai <samurai@local>
+Date: Wed, 2 Dec 2026 10:52:07 +0800
+Subject: [PATCH] Local Wistron/Phase2 build patches
+
+
+diff --git a/Cargo.lock b/Cargo.lock
+index f8a031d6..c489f7d2 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1347,7 +1347,7 @@ checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+ [[package]]
+ name = "swss-common"
+ version = "0.1.0"
+-source = "git+https://github.com/sonic-net/sonic-swss-common.git?branch=master#1484a851dbfdd4b122c361cd7ea03eca0afe5d63"
++source = "git+https://github.com/sonic-net/sonic-swss-common.git?branch=master#16a8a937f6726bfa2309fc4b78b1c7e1d86594dd"
+ dependencies = [
+  "bindgen",
+  "getset",
+diff --git a/debian/rules b/debian/rules
+index 8412a6f1..5b211b5f 100755
+--- a/debian/rules
++++ b/debian/rules
+@@ -39,13 +39,13 @@ endif
+ override_dh_auto_configure:
+ 	dh_auto_configure -- $(configure_opts)
+ 	# Configure Rust build for countersyncd
+-	cargo fetch
+-	cargo update -p swss-common
++	#cargo fetch
++	#cargo update -p swss-common
+ 
+ override_dh_auto_build:
+-	dh_auto_build
++	make -j2
+ 	# Build and test countersyncd Rust project
+-	cargo build --release
++	cargo build --release --locked
+ 
+ override_dh_auto_install:
+ 	dh_auto_install --destdir=debian/swss
+diff --git a/fdbsyncd/fdbsync.h b/fdbsyncd/fdbsync.h
+index ab55b91a..50bb7afd 100644
+--- a/fdbsyncd/fdbsync.h
++++ b/fdbsyncd/fdbsync.h
+@@ -19,7 +19,7 @@
+  * for the interface entries to be recreated in kernel before attempting to 
+  * write the FDB data to kernel
+  */
+-#define INTF_RESTORE_MAX_WAIT_TIME 180
++#define INTF_RESTORE_MAX_WAIT_TIME 600
+ 
+ namespace swss {
+ 
+diff --git a/orchagent/copporch.cpp b/orchagent/copporch.cpp
+index 05080c8d..494a0d5c 100644
+--- a/orchagent/copporch.cpp
++++ b/orchagent/copporch.cpp
+@@ -73,6 +73,8 @@ static map<string, sai_hostif_trap_type_t> trap_id_map = {
+     {"vrrp", SAI_HOSTIF_TRAP_TYPE_VRRP},
+     {"bgp", SAI_HOSTIF_TRAP_TYPE_BGP},
+     {"dhcpv6", SAI_HOSTIF_TRAP_TYPE_DHCPV6},
++    {"dhcp_l2", SAI_HOSTIF_TRAP_TYPE_DHCP_L2},
++    {"dhcpv6_l2", SAI_HOSTIF_TRAP_TYPE_DHCPV6_L2},
+     {"ospfv6", SAI_HOSTIF_TRAP_TYPE_OSPFV6},
+     {"isis", SAI_HOSTIF_TRAP_TYPE_ISIS},
+     {"vrrpv6", SAI_HOSTIF_TRAP_TYPE_VRRPV6},
+@@ -119,11 +121,13 @@ const vector<sai_hostif_trap_type_t> default_supported_trap_ids = {
+     SAI_HOSTIF_TRAP_TYPE_ARP_REQUEST,
+     SAI_HOSTIF_TRAP_TYPE_ARP_RESPONSE,
+     SAI_HOSTIF_TRAP_TYPE_DHCP,
++    SAI_HOSTIF_TRAP_TYPE_DHCP_L2,
+     SAI_HOSTIF_TRAP_TYPE_OSPF,
+     SAI_HOSTIF_TRAP_TYPE_PIM,
+     SAI_HOSTIF_TRAP_TYPE_VRRP,
+     SAI_HOSTIF_TRAP_TYPE_BGP,
+     SAI_HOSTIF_TRAP_TYPE_DHCPV6,
++    SAI_HOSTIF_TRAP_TYPE_DHCPV6_L2,
+     SAI_HOSTIF_TRAP_TYPE_OSPFV6,
+     SAI_HOSTIF_TRAP_TYPE_ISIS,
+     SAI_HOSTIF_TRAP_TYPE_VRRPV6,
+diff --git a/orchagent/high_frequency_telemetry/counternameupdater.cpp b/orchagent/high_frequency_telemetry/counternameupdater.cpp
+index 100f5b9d..acb82f90 100644
+--- a/orchagent/high_frequency_telemetry/counternameupdater.cpp
++++ b/orchagent/high_frequency_telemetry/counternameupdater.cpp
+@@ -40,18 +40,15 @@ void CounterNameMapUpdater::setCounterNameMap(const std::vector<swss::FieldValue
+ {
+     SWSS_LOG_ENTER();
+ 
+-    if (gHFTOrch)
++    for (const auto& map : counter_name_maps)
+     {
+-        for (const auto& map : counter_name_maps)
++        const std::string& counter_name = fvField(map);
++        sai_object_id_t oid = SAI_NULL_OBJECT_ID;
++        if (!fvValue(map).empty())
+         {
+-            const std::string& counter_name = fvField(map);
+-            sai_object_id_t oid = SAI_NULL_OBJECT_ID;
+-            if (!fvValue(map).empty())
+-            {
+-                sai_deserialize_object_id(fvValue(map), oid);
+-            }
+-            setCounterNameMap(counter_name, oid);
++            sai_deserialize_object_id(fvValue(map), oid);
+         }
++        setCounterNameMap(counter_name, oid);
+     }
+ }
+ 
+diff --git a/orchagent/port/porthlpr.cpp b/orchagent/port/porthlpr.cpp
+index 2d7c552b..447cc43f 100644
+--- a/orchagent/port/porthlpr.cpp
++++ b/orchagent/port/porthlpr.cpp
+@@ -1272,6 +1272,12 @@ bool PortHelper::parsePortConfig(PortConfig &port) const
+              * Setting exists in sonic-port.yang with possible values: routed|access|trunk
+              */
+         }
++        else if (field == "poe_pri" || field == "poe_status" || field == "poe_maxpower" || field == "poe_tlv" || field == "dhcp_rate_limit")
++        {
++            /* Placeholder to prevent warning for Wistron custom PoE and DHCP fields.
++             * These fields are actively managed by pmon/poemd instead of Orchagent.
++             */
++        }
+         else
+         {
+             SWSS_LOG_WARN("Unknown field(%s): skipping ...", field.c_str());
+diff --git a/orchagent/portsorch.cpp b/orchagent/portsorch.cpp
+index 7f3c29f3..07e8d421 100644
+--- a/orchagent/portsorch.cpp
++++ b/orchagent/portsorch.cpp
+@@ -342,10 +342,7 @@ static const vector<sai_queue_stat_t> queue_stat_ids =
+     SAI_QUEUE_STAT_PACKETS,
+     SAI_QUEUE_STAT_BYTES,
+     SAI_QUEUE_STAT_DROPPED_PACKETS,
+-    SAI_QUEUE_STAT_DROPPED_BYTES,
+-    SAI_QUEUE_STAT_TRIM_PACKETS,
+-    SAI_QUEUE_STAT_DROPPED_TRIM_PACKETS,
+-    SAI_QUEUE_STAT_TX_TRIM_PACKETS
++    SAI_QUEUE_STAT_DROPPED_BYTES
+ };
+ static const vector<sai_queue_stat_t> voq_stat_ids =
+ {
+diff --git a/orchagent/switchorch.cpp b/orchagent/switchorch.cpp
+index aa09f3df..bd2b94a4 100644
+--- a/orchagent/switchorch.cpp
++++ b/orchagent/switchorch.cpp
+@@ -33,11 +33,7 @@ extern string gMyAsicName;
+ 
+ // constants ----------------------------------------------------------------------------------------------------------
+ 
+-static const vector<sai_switch_stat_t> switch_stat_ids =
+-{
+-    SAI_SWITCH_STAT_DROPPED_TRIM_PACKETS,
+-    SAI_SWITCH_STAT_TX_TRIM_PACKETS
+-};
++static const vector<sai_switch_stat_t> switch_stat_ids = {};
+ 
+ const map<string, sai_switch_attr_t> switch_attribute_map =
+ {
+@@ -1686,6 +1682,13 @@ void SwitchOrch::doTask(SelectableTimer &timer)
+                 }
+                 m_asicSensorsTable->set("",values);
+             }
++            else if (status == SAI_STATUS_BUFFER_OVERFLOW)
++            {
++                /* SAI needs a longer list than the sensor count it reported,
++                 * so every retry fails the same way. Stop polling the list. */
++                m_numTempSensors = 0;
++                SWSS_LOG_ERROR("ASIC sensors : failed to get SAI_SWITCH_ATTR_TEMP_LIST: %d, stop polling it", status);
++            }
+             else
+             {
+                 SWSS_LOG_ERROR("ASIC sensors : failed to get SAI_SWITCH_ATTR_TEMP_LIST: %d", status);
+diff --git a/tests/mock_tests/flexcounter_ut.cpp b/tests/mock_tests/flexcounter_ut.cpp
+index 80a400a0..df04f4d3 100644
+--- a/tests/mock_tests/flexcounter_ut.cpp
++++ b/tests/mock_tests/flexcounter_ut.cpp
+@@ -190,6 +190,11 @@ namespace flexcounter_test
+             return counter_field_name.empty();
+         }
+ 
++        if (entries.empty())
++        {
++            return counter_field_name.empty();
++        }
++
+         if (fvField(entries[0]) == counter_field_name)
+         {
+             if (mode == "")
+@@ -695,13 +700,7 @@ namespace flexcounter_test
+         Port firstPort;
+         gPortsOrch->getPort(firstPortName, firstPort);
+         auto pgOid = firstPort.m_priority_group_ids[3];
+-        ASSERT_TRUE(checkFlexCounter(SWITCH_STAT_COUNTER_FLEX_COUNTER_GROUP, gSwitchId,
+-                                     {
+-                                         {SWITCH_COUNTER_ID_LIST,
+-                                          "SAI_SWITCH_STAT_TX_TRIM_PACKETS,"
+-                                          "SAI_SWITCH_STAT_DROPPED_TRIM_PACKETS"
+-                                         }
+-                                     }));
++        ASSERT_TRUE(checkFlexCounter(SWITCH_STAT_COUNTER_FLEX_COUNTER_GROUP, gSwitchId));
+         ASSERT_TRUE(checkFlexCounter(PG_DROP_STAT_COUNTER_FLEX_COUNTER_GROUP, pgOid,
+                                      {
+                                          {PG_COUNTER_ID_LIST,
+@@ -725,9 +724,6 @@ namespace flexcounter_test
+         ASSERT_TRUE(checkFlexCounter(QUEUE_STAT_COUNTER_FLEX_COUNTER_GROUP, queueOid,
+                                      {
+                                          {QUEUE_COUNTER_ID_LIST,
+-                                          "SAI_QUEUE_STAT_TX_TRIM_PACKETS,"
+-                                          "SAI_QUEUE_STAT_DROPPED_TRIM_PACKETS,"
+-                                          "SAI_QUEUE_STAT_TRIM_PACKETS,"
+                                           "SAI_QUEUE_STAT_DROPPED_BYTES,SAI_QUEUE_STAT_DROPPED_PACKETS,"
+                                           "SAI_QUEUE_STAT_BYTES,SAI_QUEUE_STAT_PACKETS"
+                                          }
