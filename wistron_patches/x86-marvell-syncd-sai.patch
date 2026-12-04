@@ -1,0 +1,63 @@
+diff --git a/platform/marvell-prestera/build-with-marvell-sai.sh b/platform/marvell-prestera/build-with-marvell-sai.sh
+new file mode 100755
+index 000000000..699a387fa
+--- /dev/null
++++ b/platform/marvell-prestera/build-with-marvell-sai.sh
+@@ -0,0 +1,21 @@
++#!/usr/bin/env bash
++set -euo pipefail
++
++sai_deb=$1
++shift
++
++sai_root=$(mktemp -d)
++trap 'rm -rf -- "$sai_root"' EXIT
++
++echo "Staging Marvell SAI for syncd from $(basename "$sai_deb")"
++dpkg-deb -x -- "$sai_deb" "$sai_root"
++test -s "$sai_root/usr/lib/libsai.so"
++
++# Use the packaged vendor libraries for linking and configure's runtime probes
++# without adding a runtime search path to the resulting binaries.
++export LIBRARY_PATH="$sai_root/usr/lib${LIBRARY_PATH:+:$LIBRARY_PATH}"
++export LD_LIBRARY_PATH="$sai_root/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
++export CPATH="$sai_root/usr/include${CPATH:+:$CPATH}"
++
++# The package recipe passes its build environment assignments before the command.
++env "$@"
+diff --git a/platform/marvell-prestera/rules.dep b/platform/marvell-prestera/rules.dep
+index f88d1054c..a33d3e1d7 100644
+--- a/platform/marvell-prestera/rules.dep
++++ b/platform/marvell-prestera/rules.dep
+@@ -12 +12,7 @@ endif
+ include $(PLATFORM_PATH)/sai.dep
++
++ifeq ($(MRVL_SYNCD_PRIVATE_SAI),y)
++$(SYNCD)_DEP_FLAGS += $(MRVL_SYNCD_PRIVATE_SAI)
++$(SYNCD)_DEP_FILES += $(PLATFORM_PATH)/rules.mk $(PLATFORM_PATH)/rules.dep \
++                      $(PLATFORM_PATH)/build-with-marvell-sai.sh
++endif
+diff --git a/platform/marvell-prestera/rules.mk b/platform/marvell-prestera/rules.mk
+index 862224b4d..27fc79401 100644
+--- a/platform/marvell-prestera/rules.mk
++++ b/platform/marvell-prestera/rules.mk
+@@ -17,6 +17,18 @@ SONIC_ALL += $(SONIC_ONE_IMAGE) \
+
+-# Inject mrvl-prestera sai into syncd
++# Keep the vendor SAI private to the non-RPC Bookworm ARM64 build under QEMU.
++# SWSS can then install its Virtual SAI headers in the shared build slave.
++ifeq ($(BLDENV):$(CONFIGURED_ARCH):$(MULTIARCH_QEMU_ENVIRON),bookworm:arm64:y)
++ifneq ($(ENABLE_SYNCD_RPC),y)
++MRVL_SYNCD_PRIVATE_SAI := y
++endif
++endif
++
++ifeq ($(MRVL_SYNCD_PRIVATE_SAI),y)
++$(SYNCD)_AFTER += $(MRVL_SAI)
++$(SYNCD)_BUILD_ENV += $(PROJECT_ROOT)/$(PLATFORM_PATH)/build-with-marvell-sai.sh $(PROJECT_ROOT)/$(DEBS_PATH)/$(MRVL_SAI)
++else
+ $(SYNCD)_DEPENDS += $(MRVL_SAI)
+ $(SYNCD)_UNINSTALLS += $(MRVL_SAI)
++endif
+
+ ifeq ($(ENABLE_SYNCD_RPC),y)
