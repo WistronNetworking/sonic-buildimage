@@ -87,7 +87,7 @@ sudo systemctl enable --now cpu-performance.service
 
 ```bash
 SOURCE_DIR="$HOME/sonic-buildimage-202511-x86-source"
-git clone git@github.com:WistronNetworking/sonic-buildimage.git -b codex/pr93-patch-cleanup "$SOURCE_DIR"
+git clone git@github.com:WistronNetworking/sonic-buildimage.git -b dev-202511-x86-fast-build "$SOURCE_DIR"
 
 mkdir -p \
   "$HOME/sonic-dpkg-cache-fast/vcache" \
