@@ -70,6 +70,11 @@ load_kernel_drivers
         for k in $(seq "$gpio_base" 4 $((gpio_base + 20))); do
             echo in > /sys/class/gpio/gpio$k/direction 2>/dev/null
         done
+
+        # tx-disable pins (base+1, +5, ...) as output low (deasserted)
+        for k in $(seq $((gpio_base + 1)) 4 $((gpio_base + 21))); do
+            echo low > /sys/class/gpio/gpio$k/direction 2>/dev/null
+        done
     else
         echo "WARNING: gpiochip label 5-0022 not found; skip SFP GPIO export" >&2
     fi

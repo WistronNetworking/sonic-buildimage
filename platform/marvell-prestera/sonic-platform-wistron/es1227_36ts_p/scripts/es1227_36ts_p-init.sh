@@ -82,6 +82,12 @@ fi
 # Enable auto LED control on ports (via CPLD)
 echo 1 > /sys/bus/i2c/devices/0-0033/port_led_auto
 
+# SFP TX_DISABLE is active-high and powers up as 1 (laser off).
+# Drive all four cages to 0 so an inserted module can link.
+for i in 1 2 3 4; do
+    echo 0 > /sys/bus/i2c/devices/0-0033/sfp_p${i}_tx_disable
+done
+
 # Initialize PoE (Power-over-Ethernet) if script exists
 #if [ -f /usr/local/bin/poe_init.sh ]; then
 #    sh /usr/local/bin/poe_init.sh
