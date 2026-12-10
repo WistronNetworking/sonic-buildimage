@@ -1,0 +1,58 @@
+name: Wistron PR Fast Check
+
+on:
+  pull_request:
+    branches:
+      - '202511'
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: wistron-pr-fast-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  fast-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch base branch
+        run: |
+          git fetch --no-tags origin "${{ github.base_ref }}:refs/remotes/origin/${{ github.base_ref }}"
+
+      - name: Run Wistron Fast PR Verification (L0 + Diff Hygiene + L1 Mock)
+        id: verify
+        continue-on-error: true
+        run: |
+          python3 -B scripts/wistron_pr_fast_runner.py \
+            --mode local \
+            --diff-base "origin/${{ github.base_ref }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --head-sha "${{ github.event.pull_request.head.sha }}" \
+            --runner-source github-actions \
+            --summary-file "$GITHUB_STEP_SUMMARY" \
+            --comment-out /tmp/wistron-fast-comment.md
+
+      - name: Upsert Sticky PR Comment (same-repo PRs only)
+        if: always() && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 -B scripts/wistron_pr_fast_runner.py \
+            --mode upsert-comment \
+            --repo "${{ github.repository }}" \
+            --pr-number "${{ github.event.pull_request.number }}" \
+            --comment-file /tmp/wistron-fast-comment.md \
+            --execute
+
+      - name: Enforce Check Result
+        if: steps.verify.outcome != 'success'
+        run: exit 1
