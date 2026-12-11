@@ -1,0 +1,29 @@
+Subject: [PATCH] Initialize FEC maxT before the first counter sample
+
+Backport the code change from sonic-net/sonic-swss:
+2edb6951d5f50ce8010975213a051b9384c4d447
+[syncd] Fix the error log while running lua plugin (#4129)
+
+Upstream:
+https://github.com/sonic-net/sonic-swss/commit/2edb6951d5f50ce8010975213a051b9384c4d447
+
+Initialize maxT to -1 so the first counter sample does not pass nil
+to Redis when publishing FEC_MAX_T. Keep the existing histogram
+calculation and subsequent update behavior unchanged.
+
+Paths are prefixed with src/sonic-swss/ for application from the
+sonic-buildimage repository root.
+
+diff --git a/src/sonic-swss/orchagent/port_rates.lua b/src/sonic-swss/orchagent/port_rates.lua
+--- a/src/sonic-swss/orchagent/port_rates.lua
++++ b/src/sonic-swss/orchagent/port_rates.lua
+@@ -145,7 +145,8 @@
+     logit(initialized)
+ 
+     -- FEC BER
+-    local fec_corr_bits, fec_uncorr_frames, maxT
++    local fec_corr_bits, fec_uncorr_frames
++    local maxT = -1
+     local fec_corr_bits_ber_new, fec_uncorr_bits_ber_new = -1, -1
+     -- HLD review suggest to use the statistical average when calculate the post fec ber
+     local rs_average_frame_ber = 1e-8
