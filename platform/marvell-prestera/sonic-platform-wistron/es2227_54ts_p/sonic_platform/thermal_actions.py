@@ -102,9 +102,14 @@ class SetFanSpeedAction(ThermalPolicyActionBase):
         return fan_speed
 
     @classmethod
-    def power_down(cls):
-        chassis = cls().get_chassis()
-        chassis.power_down()
+    def power_down(cls, chassis):
+        try:
+            if chassis.power_down():
+                return True
+        except Exception as error:
+            sonic_logger.log_error("CPLD power-down raised an error: {}".format(error))
+        sonic_logger.log_error("Thermal shutdown failed; watchdog was not stopped")
+        return False
 
     @classmethod
     def get_temp(cls, thermal_info_dict):
@@ -160,18 +165,57 @@ class SwitchPolicyAction(ThermalPolicyActionBase):
         :param thermal_info_dict: A dictionary stores all thermal information.
         :return:
         """
-        from .thermal_infos import ThermalInfo
+        from .thermal_infos import ChassisInfo, ThermalInfo
         if ThermalInfo.INFO_NAME in thermal_info_dict and \
                 isinstance(thermal_info_dict[ThermalInfo.INFO_NAME], ThermalInfo):
 
             thermal_info_obj = thermal_info_dict[ThermalInfo.INFO_NAME]
-            temp_info = thermal_info_obj.get_temp_dict()
+            temp_info = thermal_info_obj.get_shutdown_temp_dict()
             for key in temp_info:
                 sonic_logger.log_warning(
                     "Temp is over high critical threshold, system shutdown {} temperature is {}".format(key, temp_info[key]))
             import os
-            os.system('sync')
-            SetFanSpeedAction.power_down()
+            from sonic_platform.chassis import HOST_REBOOT_CAUSE_PATH, PMON_REBOOT_CAUSE_PATH, REBOOT_CAUSE_FILE
+
+            # Determine which components triggered the shutdown
+            components = set()
+            for key in temp_info.keys():
+                ukey = key.upper()
+                if 'PSU' in ukey: components.add('PSU')
+                elif 'CPU' in ukey: components.add('CPU')
+                elif 'ASIC' in ukey: components.add('ASIC')
+                elif 'DIMM' in ukey: components.add('DIMM')
+                else: components.add(key.split()[0]) # Fallback to first word of sensor name
+
+            # Write to the official reboot-cause file (for show reboot-cause history)
+            reboot_msg = "Thermal"
+            if components:
+                reboot_msg += " - " + "/".join(sorted(list(components)))
+
+            host_path = HOST_REBOOT_CAUSE_PATH + REBOOT_CAUSE_FILE
+            pmon_path = PMON_REBOOT_CAUSE_PATH + REBOOT_CAUSE_FILE
+            for path in (host_path, pmon_path):
+                try:
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, 'w') as cause_file:
+                        cause_file.write(reboot_msg + '\n')
+                except OSError as error:
+                    sonic_logger.log_error(
+                        "Failed to record thermal cause in {}: {}".format(path, error))
+            try:
+                os.sync()
+            except OSError as error:
+                sonic_logger.log_error("Failed to sync thermal cause: {}".format(error))
+
+            chassis_info = thermal_info_dict.get(ChassisInfo.INFO_NAME)
+            chassis = chassis_info.get_chassis() if isinstance(chassis_info, ChassisInfo) else None
+            if chassis is None:
+                try:
+                    chassis = sonic_platform.platform.Platform().get_chassis()
+                except Exception as error:
+                    sonic_logger.log_error("Failed to get chassis for thermal shutdown: {}".format(error))
+                    return False
+            return SetFanSpeedAction.power_down(chassis)
         # import os
         # os.system('reboot')
 
