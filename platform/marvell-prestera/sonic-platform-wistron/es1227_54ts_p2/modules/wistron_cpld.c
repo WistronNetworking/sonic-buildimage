@@ -219,15 +219,15 @@ static ssize_t cpld_write_psu_status(struct device *dev, struct device_attribute
         return val;
     }
 
-    val &= ~(mask << bit);
+    /* register bit is 1 = power off, so writing 1 (on) clears the bit */
+    val &= ~mask;
+    val |= ((res ? 0 : 1) << bit);
 
-    val |= (~(res) << bit);
-
-    i2c_smbus_write_byte_data(client, command, val);
+    res = i2c_smbus_write_byte_data(client, command, val);
 
     mutex_unlock(&list_lock);
 
-    return count;
+    return res < 0 ? res : count;
 }
 
 static ssize_t cpld_show_power_ctrl(struct device *dev, struct device_attribute *attr, char *buf)
