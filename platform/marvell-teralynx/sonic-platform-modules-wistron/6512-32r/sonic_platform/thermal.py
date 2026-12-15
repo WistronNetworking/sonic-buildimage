@@ -190,7 +190,7 @@ class Thermal(ThermalBase):
         Retrieves current temperature reading from thermal
         Returns:
             A float number of current temperature in Celsius up to nearest thousandth
-            of one degree Celsius, e.g. 30.125
+            of one degree Celsius, or None if the module temperature is unavailable.
         """
         temp_file = "temp1_input"
         if (self.index == 10):
@@ -199,13 +199,14 @@ class Thermal(ThermalBase):
             temp_file = "temp3_input"
         elif XCVR_index_start <= self.index <= XCVR_index_end:
             from sonic_platform.sfp import Sfp
+            if self.__get_xcvr_present() != "1":
+                return None
             sfp = Sfp(self.index - XCVR_index_start, 'QSFP_DD')
-            if self.__get_xcvr_present() == "0":
-                return 'N/A'
-            elif sfp.is_copper():
-                return 'N/A'
-            else:
-                temp_file = "temp"
+            api = sfp.get_xcvr_api()
+            if api is None:
+                return None
+            temperature = api.get_module_temperature()
+            return None if temperature == 'N/A' else temperature
         return float(self.__get_temp(temp_file))
 
     def get_low_threshold(self):
@@ -356,7 +357,7 @@ class Thermal(ThermalBase):
             up to nearest thousandth of one degree Celsius, e.g. 30.125
         """
         tmp = self.get_temperature()
-        if tmp == 'N/A':
+        if tmp is None:
             return self.minimum_thermal
         if tmp < self.minimum_thermal:
             self.minimum_thermal = tmp
@@ -370,7 +371,7 @@ class Thermal(ThermalBase):
             up to nearest thousandth of one degree Celsius, e.g. 30.125
         """
         tmp = self.get_temperature()
-        if tmp > self.maximum_thermal:
+        if tmp is not None and tmp > self.maximum_thermal:
             self.maximum_thermal = tmp
         return self.maximum_thermal
 
