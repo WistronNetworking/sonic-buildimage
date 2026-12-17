@@ -1,0 +1,90 @@
+From 7d07d833c03e93b7f9b0515b364a13b24d8c3ecb Mon Sep 17 00:00:00 2001
+From: samurai <samurai@local>
+Date: Wed, 2 Dec 2026 10:52:07 +0800
+Subject: [PATCH] Local Wistron/Phase2 build patches
+
+
+diff --git a/sonic_platform_base/sonic_storage/emmc.py b/sonic_platform_base/sonic_storage/emmc.py
+index 92ada4a..269b852 100644
+--- a/sonic_platform_base/sonic_storage/emmc.py
++++ b/sonic_platform_base/sonic_storage/emmc.py
+@@ -7,6 +7,8 @@
+ 
+ try:
+     import os
++    import re
++    import subprocess
+     from .storage_common import StorageCommon
+ except ImportError as e:
+     raise ImportError(str(e) + "- required module not found")
+@@ -26,14 +28,64 @@ class EmmcUtil(StorageCommon):
+         except OSError:
+             return default
+ 
+-    def _is_slc(self):
+-        return bool(self._read_device_entry('enhanced_area_offset'))
++    def _run_mmc_extcsd(self):
++        """
++        Run 'mmc extcsd read <diskdev>' and return the output string.
++        Returns None if the command fails or times out.
++        """
++        try:
++            devpath = os.path.join('/dev', os.path.basename(self.diskdev))
++            result = subprocess.run(
++                ['mmc', 'extcsd', 'read', devpath],
++                stdout=subprocess.PIPE,
++                stderr=subprocess.DEVNULL,
++                timeout=30
++            )
++            if result.returncode == 0:
++                return result.stdout.decode('utf-8', errors='replace')
++        except (subprocess.TimeoutExpired, FileNotFoundError, OSError):
++            pass
++        return None
+ 
++    def _parse_extcsd_field(self, output, field_name):
++        """
++        Parse a hex value from 'mmc extcsd' output for the given field name.
++        Example line: "EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_B [DEVICE_LIFE_TIME_EST_TYP_B]: 0x02"
++        Returns the integer value, or None if not found / unparseable.
++        """
++        if output is None:
++            return None
++        for line in output.splitlines():
++            if field_name in line and ':' in line:
++                hex_str = line.split(':')[-1].strip()
++                try:
++                    return int(hex_str, 0)
++                except (ValueError, TypeError):
++                    pass
++        return None
++
++    def _is_slc(self):
++        _EINVAL_ = (1 << 64) - 22  # 18446744073709551594
++        offset_str = self._read_device_entry('enhanced_area_offset')
++        try:
++            offset = int(offset_str)
++        except (ValueError, TypeError):
++            return False
++        return offset != _EINVAL_ and offset > 0
++    
+     def get_health(self):
+-        data = self._read_device_entry('life_time')
+-        if data is None:
+-            raise NotImplementedError
+-        value = int(data.split()[0 if self._is_slc() else 1], 0)
++        output = self._run_mmc_extcsd()
++        val_a = self._parse_extcsd_field(output, 'EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_A')
++        val_b = self._parse_extcsd_field(output, 'EXT_CSD_DEVICE_LIFE_TIME_EST_TYP_B')
++
++        if val_a is not None and val_b is not None:
++            value = val_a if self._is_slc() else val_b
++        else:
++            data = self._read_device_entry('life_time') #/sys/block/mmcblk0/device/life_time ex: 0x01 0x02
++            if data is None:
++                raise NotImplementedError
++            value = int(data.split()[0 if self._is_slc() else 1], 0)
++
+         return float(100 - (10 * (value - 1)))
+ 
+     def get_temperature(self):
