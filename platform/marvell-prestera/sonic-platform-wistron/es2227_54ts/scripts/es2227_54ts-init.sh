@@ -65,7 +65,6 @@ gpio_chip_base() {
         echo tca6424 0x22 > /sys/bus/i2c/devices/i2c-5/new_device
     fi
 
-    local i
     for i in {4..9};
     do
         echo optoe2 0x50 > /sys/bus/i2c/devices/i2c-$i/new_device
