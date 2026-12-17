@@ -1,0 +1,6 @@
+diff --git a/dockers/docker-telemetry-watchdog/watchdog/Cargo.toml b/dockers/docker-telemetry-watchdog/watchdog/Cargo.toml
+index 61c1bb5f0..d2b963dc4 100644
+--- a/dockers/docker-telemetry-watchdog/watchdog/Cargo.toml
++++ b/dockers/docker-telemetry-watchdog/watchdog/Cargo.toml
+@@ -15,0 +16 @@ url = "=2.4.1"
++combine = "=4.6.9"
