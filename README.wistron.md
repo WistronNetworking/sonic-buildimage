@@ -42,3 +42,27 @@ time make NOJESSIE=1 NOSTRETCH=1 NOBUSTER=1 NOBULLSEYE=1 SONIC_BUILD_JOBS=8 \
      target/sonic-marvell-prestera-arm64.bin
 
 ```
+
+## AI agent configuration
+
+AI coding agents (Codex, Claude Code, Gemini CLI, Cursor, Antigravity) read
+the project rules from these files:
+
+| File | Purpose |
+|---|---|
+| `AGENTS.md` | Single source of truth: change boundary, commit and PR rules |
+| `CLAUDE.md` | Imports `AGENTS.md` for Claude Code |
+| `.gemini/settings.json` | Makes Gemini CLI load `AGENTS.md` |
+| `.agents/skills/` | Skills: `wistron-patch`, `wistron-validation`, `wistron-commit-pr` |
+| `.claude/skills` | Symlink to `.agents/skills` for Claude Code |
+
+- Add rules to `AGENTS.md` only. Do not copy them into the other files.
+- Windows: enable Developer Mode and clone with
+  `git clone -c core.symlinks=true ...`. Otherwise `.claude/skills` becomes
+  a plain text file.
+- Codex loads `AGENTS.md` only when the project is trusted.
+- After you change agent files, check that each tool loads them:
+  - Gemini CLI: `/memory show` and `/skills list`
+  - Claude Code: `/memory` and `/skills`
+  - Codex, Cursor: start a new session and ask the agent to list the
+    project rules and skills.
