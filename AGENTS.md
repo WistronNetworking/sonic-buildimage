@@ -1,7 +1,7 @@
 # AGENTS.md - Wistron sonic-buildimage (202511)
 
 Rules for AI coding agents working in this repository. This file is the
-single source of truth: CLAUDE.md and .gemini/settings.json only point here.
+single source of truth: CLAUDE.md only points here.
 
 Explicit instructions from the user in the current conversation override this
 file.
@@ -136,7 +136,7 @@ Body (wrap at about 72 characters):
 
 ## Agent configuration
 - This file is the single source of truth. Add new rules here, and never
-  copy them into CLAUDE.md or .gemini/settings.json.
+  copy them into CLAUDE.md.
 - Skills are in .agents/skills/. .claude/skills is a symlink to that
   directory. If it shows up as a plain file, do not replace it with a copy.
   Report it instead.
