@@ -71,10 +71,12 @@ Check every file you plan to change against these lists first.
 ## Validation
 - Validate in this order, as far as needed: targeted tests, then a
   component build, then an image build, then hardware.
-- Wistron regression tests use Python unittest, not pytest:
+- Wistron regression tests use Python unittest. pytest is not installed on
+  the build hosts; do not install packages to run tests:
   `python3 -m unittest discover -s tests -p 'test_wistron_*.py' -v`
 - Report what you validated, what you did not validate, and every skipped
-  test with the reason. Mocked tests do not count as hardware validation.
+  or errored test with the reason. Mocked tests do not count as hardware
+  validation.
 - Use the `wistron-validation` skill to choose tests.
 
 ## Commit messages
