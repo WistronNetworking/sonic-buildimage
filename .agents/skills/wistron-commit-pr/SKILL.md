@@ -1,6 +1,6 @@
 ---
 name: wistron-commit-pr
-description: Write or review commit messages and pull request titles and bodies for this repository using the Wistron format ([WISTRON][scope] title with Issue, Solution, and Validation sections). Use it when committing, amending a message, or preparing a PR.
+description: Write or review commit messages and pull request titles and bodies for this repository using the team format ([FUNCTION][sku] title with Issue, Solution, and Validation sections). Use it when committing, amending a message, or preparing a PR.
 ---
 
 # Wistron commit and PR
@@ -19,15 +19,23 @@ requests". This skill is the procedure for applying them.
   something, ask.
 
 ## 2. Choose the title
+Format: `[<FUNCTION>][<sku>] <Summary>`.
+
 | Change | Title |
 |---|---|
-| SKU-specific platform code | `[WISTRON][es1227_36ts_p,es2227_54ts_p] <Summary>` |
-| Wistron change to a component, usually a patch | `[WISTRON][ZTP] <Summary>`, `[WISTRON][SWSS] <Summary>` |
-| Not Wistron-specific build fix | `[BUILD] <Summary>` |
-| Upstream backport | `[BUILD] Backport <what> (sonic-net#NNNNN)` |
+| SKU-specific platform code | `[THERMAL][es1227_36ts_p,es2227_54ts_p] <Summary>` |
+| Change that applies to every SKU, such as a shared patch | `[ZTP][all] <Summary>`, `[SWSS][all] <Summary>` |
+| Build fix | `[BUILD][all] <Summary>` |
+| Upstream backport | `[BUILD][all] Backport <what> (sonic-net#NNNNN)` |
+| New platform port | `[PLATFORM][6512_32r] <Summary>` |
 
+- FUNCTION: one uppercase tag for the main function or component. Pick a
+  name that a reviewer would search for, such as THERMAL, PSU, or ZTP.
+- sku: if the change is in SKU-specific code, list every affected SKU,
+  even if that is all of them. Use `all` only when the change is not tied to
+  a SKU.
 - List SKUs in this order: es1227_36ts_p, es1227_54ts, es1227_54ts_p2,
-  es2227_54ts, es2227_54ts_p.
+  es2227_54ts, es2227_54ts_p, 6512_32r, sw_to3200k.
 - Write the summary in imperative mood and describe the effect, for example
   "Fix EEPROM block read overflow", not "Update eeprom.py".
 
@@ -55,9 +63,10 @@ requests". This skill is the procedure for applying them.
   Check that it appears exactly once.
 
 ## 4. Check before committing
-- [ ] The title matches `^\[[A-Z0-9_]+\](\[[^]]+\])* [A-Z]`, with no "(#NN)"
-      and no trailing period.
-- [ ] Scope uses lowercase SKU names with underscores and commas only.
+- [ ] The title matches
+      `^\[[A-Z0-9_]+\]\[(all|[a-z0-9_]+(,[a-z0-9_]+)*)\] [A-Z]`, with no
+      "(#NN)" and no trailing period.
+- [ ] There is no [WISTRON] tag.
 - [ ] Underlines are 5, 8, and 10 dashes.
 - [ ] Validation says what was not tested.
 - [ ] The commit contains only one logical change.
@@ -65,7 +74,8 @@ requests". This skill is the procedure for applying them.
 ## 5. Pull request
 - Branch: `dev-202511-<topic>`. Base: 202511, unless the PR is stacked.
 - Use the commit title as the PR title.
-- Body: for Wistron changes, copy Issue, Solution, and Validation. For
-  [BUILD], [SAI], and backports, use .github/pull_request_template.md.
+- Body: for Wistron platform and patch changes, copy Issue, Solution, and
+  Validation. For build fixes, SAI updates, and upstream backports, use
+  .github/pull_request_template.md.
 - Show the title and body to the user. Do not push or open the PR without
   explicit approval.

@@ -82,18 +82,30 @@ Check every file you plan to change against these lists first.
 ## Commit messages
 Title:
 
-    [WISTRON][<scope>] <Imperative summary>
+    [<FUNCTION>][<sku>] <Imperative summary>
 
-- <scope> is a comma-separated list of SKUs, in lowercase with underscores
-  and no spaces, for example `es1227_36ts_p,es1227_54ts_p2`. It can also be
-  a component tag, such as [ZTP], [SWSS], [PMON], [EVENTD], [SAIREDIS], or
-  [ARM64][KDUMP].
-- Changes that are not Wistron-specific use [BUILD], [SAI], or
-  [PLATFORM][<model>], without [WISTRON].
+- <FUNCTION> is the function or component the change is about, in
+  uppercase. Choose a name that fits, for example THERMAL, PSU, GPIO, SFP,
+  LED, EEPROM, WATCHDOG, POE, RTC, ZTP, SWSS, PMON, KDUMP, SAI, BUILD, or
+  PLATFORM. Use exactly one function tag.
+- <sku> is a comma-separated list of the affected SKUs, in lowercase with
+  underscores and no spaces, for example `es1227_36ts_p,es1227_54ts_p2`.
+  List the SKUs whenever the change is in SKU-specific code, even if it
+  covers every SKU.
+- Use `all` as <sku> only when the change is not tied to a SKU, such as
+  build fixes, SAI updates, and upstream backports.
+- Do not add a [WISTRON] tag.
 - Put one space after the last `]`. Start with a capitalized imperative
   verb. Do not end with a period.
 - Do not add "(#NN)". Squash merge adds it.
-- Do not use the ES-1227-36TS-P style or Chinese punctuation in <scope>.
+- Do not use the ES-1227-36TS-P style or Chinese punctuation in <sku>.
+
+Examples:
+
+    [THERMAL][es1227_36ts_p,es1227_54ts_p2] Separate thermal halt from poweroff
+    [EEPROM][es1227_36ts_p,es2227_54ts_p] Fix EEPROM block read overflow
+    [PLATFORM][6512_32r] Port platform support and HWSKU profiles from 202505
+    [BUILD][all] Backport telemetry-watchdog lockfile (sonic-net#31516)
 
 Body (wrap at about 72 characters):
 
@@ -126,7 +138,7 @@ Body (wrap at about 72 characters):
 - PR body:
   - For Wistron platform changes, copy the Issue, Solution, and Validation
     sections from the commit.
-  - For [BUILD], [SAI], and upstream backports, use
+  - For build fixes, SAI updates, and upstream backports, use
     .github/pull_request_template.md. Leave the Microsoft ADO field and the
     upstream backport checkboxes empty.
 - For patch-based changes, name the patch files and confirm that
