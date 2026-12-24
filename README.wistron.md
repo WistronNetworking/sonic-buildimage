@@ -95,28 +95,35 @@ most QEMU overhead in layers:
 
 ### 3. One-Time `x86_64` Host Prerequisites
 
-#### 3.1 Install Base Packages and Verify `qemu-user-static` (`binfmt_misc`)
+#### 3.1 Install Base Packages and Register `qemu-aarch64` (`binfmt_misc`)
 
 ```shell
 sudo apt-get update
 sudo apt-get install -y \
-    docker.io qemu-user-static binfmt-support acl pigz zstd \
+    docker.io qemu-user qemu-user-binfmt acl pigz zstd \
     squashfs-tools jq zip rsync curl git python3 make j2cli
 
 # Add current user to the docker group (re-login or run `newgrp docker` afterward)
 sudo usermod -aG docker "$USER"
 
+# qemu-user-binfmt registers qemu-aarch64 without the C (preserve credentials)
+# flag. The build needs both F and C, so add a local override with flags OPCF.
+sed -E 's/:[A-Z]*$/:OPCF/' /usr/lib/binfmt.d/qemu-aarch64.conf \
+    | sudo tee /etc/binfmt.d/qemu-aarch64.conf
+sudo systemctl restart systemd-binfmt
+
 # Verify binfmt_misc: both F (fix binary) and C (preserve credentials) flags must be set
-cat /proc/sys/fs/binfmt_misc/qemu-aarch64 || true
-```
-
-Confirm the output includes `enabled` and `flags:` containing both **`F`** and
-**`C`** (for example, `flags: POCF`). If either flag is missing, re-register:
-
-```shell
-docker run --rm --privileged multiarch/qemu-user-static --reset -p yes -c yes
 cat /proc/sys/fs/binfmt_misc/qemu-aarch64
 ```
+
+Confirm the output includes `enabled`, `interpreter /usr/bin/qemu-aarch64`, and
+`flags:` containing both **`F`** and **`C`** (for example, `flags: POCF`).
+
+> **Do not** run `docker run --rm --privileged multiarch/qemu-user-static --reset`.
+> It replaces the host registration with qemu 7.2.0 (January 2023, no longer
+> maintained). That binary is a static non-PIE build and segfaults on hosts with
+> ASLR, which shows up as `gcc: internal compiler error: Segmentation fault`.
+> See [#107](https://github.com/WistronNetworking/sonic-buildimage/pull/107).
 
 #### 3.2 Lock CPU Governor to `performance` (Recommended)
 
@@ -430,9 +437,10 @@ REPACK="$REPO_DIR/tools/x86_fast_build/fast_repack_platform_bin.sh"
 ### 8. Troubleshooting
 
 1. **Build fails immediately with `DOCKER_MULTIARCH_CHECK` / `binfmt_misc` error**:
-   Verify `cat /proc/sys/fs/binfmt_misc/qemu-aarch64` includes both `F` and `C`
-   flags; if missing, run:
-   `docker run --rm --privileged multiarch/qemu-user-static --reset -p yes -c yes`
+   Verify `cat /proc/sys/fs/binfmt_misc/qemu-aarch64` shows
+   `interpreter /usr/bin/qemu-aarch64` and flags with both `F` and `C`. If not,
+   repeat the registration in Section 3.1. Do not use
+   `multiarch/qemu-user-static --reset` (see Section 3.1).
 2. **SSH or terminal hangs after `make` finishes**:
    Background `march-fast` / `d-march-fast` `dockerd` inherited stdout/stderr.
    Use `setsid ... </dev/null >log 2>&1 &` (Section 7.1), or inspect
