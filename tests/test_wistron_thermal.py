@@ -233,6 +233,127 @@ int main(void) {
         subprocess.run([str(self.root / "power_down")], check=True)
 
 
+FAN_CURVE_SKUS = {
+    # Sensor names in chassis index order, exhaust airflow.
+    "es1227_54ts": ["XFMR Ambient", "DDR Ambient", "System Ambient", "PSU 1 Temp", "PSU 2 Temp",
+                    "CPU Temp", "Dimm Temp", "MAC Temp"] + ["XCVR %d Temp" % i for i in range(1, 7)],
+    "es1227_54ts_p2": ["XFMR Ambient", "DDR Ambient", "System Ambient", "PSU 1 Temp", "PSU 2 Temp",
+                       "CPU Temp", "Dimm Temp", "PoE Temp", "MAC Temp"] + ["XCVR %d Temp" % i for i in range(1, 7)],
+    "es2227_54ts": ["XFMR Ambient", "DDR Ambient", "System Ambient", "PSU 1 Temp", "PSU 2 Temp",
+                    "CPU Temp", "Dimm Temp", "MAC Temp"] + ["XCVR %d Temp" % i for i in range(1, 7)],
+    "es2227_54ts_p": ["XFMR Ambient", "DDR Ambient", "System Ambient", "PSU 1 Temp", "PSU 2 Temp",
+                      "CPU Temp", "Dimm Temp", "PoE Temp", "MAC Temp"] + ["XCVR %d Temp" % i for i in range(1, 7)],
+}
+
+
+def load_constants(path, names, namespace):
+    """Execute the module-level assignments that the class bodies read."""
+    nodes = [node for node in ast.parse(path.read_text()).body
+             if isinstance(node, ast.Assign)
+             and any(isinstance(target, ast.Name) and target.id in names for target in node.targets)]
+    exec(compile(ast.Module(body=nodes, type_ignores=[]), str(path), "exec"), namespace)
+    return namespace
+
+
+class FanCurveSensor:
+    def __init__(self, name):
+        self.name, self.temp, self.present = name, 30.0, not name.startswith("XCVR")
+
+    def get_presence(self): return self.present
+    def get_name(self): return self.name
+    def get_temperature(self): return self.temp
+    def get_high_threshold(self): return 200.0
+    def get_caution2_threshold(self): return 210.0
+    def get_high_critical_threshold(self): return 220.0
+
+class FanCurveTests(unittest.TestCase):
+    """fan.set_speed must not depend on which sensors are present."""
+
+    def load(self, sku):
+        self.sensors = [FanCurveSensor(name) for name in FAN_CURVE_SKUS[sku]]
+        self.speeds = []
+        fan = mock.Mock()
+        fan.get_presence.return_value = True
+        fan.get_status.return_value = True
+        fan.get_direction.return_value = "exhaust"
+        fan.set_speed.side_effect = lambda speed: self.speeds.append(speed) or True
+        self.chassis = mock.Mock()
+        self.chassis.get_num_thermals.return_value = len(self.sensors)
+        self.chassis.get_thermal.side_effect = lambda index: self.sensors[index]
+        self.chassis.get_all_fans.return_value = [fan]
+        self.chassis.get_fan.return_value = fan
+        path = PLATFORMS / sku / "sonic_platform"
+        info_ns = load_classes(path / "thermal_infos.py", ["FanInfo", "ThermalInfo"], math=math,
+                               ThermalPolicyInfoBase=object, thermal_json_object=lambda name: lambda cls: cls)
+        infos = types.ModuleType("review_platform.thermal_infos")
+        infos.FanInfo, infos.ThermalInfo = info_ns["FanInfo"], info_ns["ThermalInfo"]
+        patcher = mock.patch.dict("sys.modules", {"review_platform.thermal_infos": infos})
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.log = mock.Mock()
+        platform = mock.Mock()
+        platform.platform.Platform.return_value.get_chassis.return_value = self.chassis
+        namespace = load_constants(path / "thermal_actions.py",
+                                   ["SENSORS_NUM", "SENSOR_INDEX", "COFF_KA", "COFF_KB"], {})
+        # fan.set_speed reuses the class name of fan.all.set_speed and is defined later, so it wins.
+        namespace = load_classes(path / "thermal_actions.py", ["SetFanSpeedAction", "SetAllFanSpeedAction"],
+                                 __name__="review_platform.thermal_actions", __package__="review_platform",
+                                 ThermalPolicyActionBase=object, thermal_json_object=lambda name: lambda cls: cls,
+                                 sonic_logger=self.log, sonic_platform=platform, **namespace)
+        self.action = namespace["SetAllFanSpeedAction"]()
+        self.info, self.fan_info = info_ns["ThermalInfo"](), info_ns["FanInfo"]()
+
+    def sensor(self, name):
+        return next(sensor for sensor in self.sensors if sensor.name == name)
+
+    def run_curve(self):
+        self.speeds.clear()
+        self.info.collect(self.chassis)
+        self.fan_info.collect(self.chassis)
+        self.action.execute({"thermal_info": self.info, "fan_info": self.fan_info})
+        return self.speeds
+
+    def test_one_psu_keeps_fan_curve_running(self):
+        for sku in FAN_CURVE_SKUS:
+            with self.subTest(sku=sku):
+                self.load(sku)
+                self.sensor("PSU 2 Temp").present = False
+                self.assertEqual(self.run_curve(), [30])
+                self.log.log_warning.assert_not_called()
+
+    def test_fan_curve_reads_mac_when_an_optic_is_inserted(self):
+        for sku in FAN_CURVE_SKUS:
+            with self.subTest(sku=sku):
+                self.load(sku)
+                self.sensor("PSU 2 Temp").present = False
+                self.sensor("XCVR 1 Temp").present = True
+                self.sensor("MAC Temp").temp = 100.0
+                self.assertEqual(self.run_curve(), [100])
+
+    def test_missing_curve_sensor_runs_fans_at_full_speed_and_logs_once(self):
+        for sku in FAN_CURVE_SKUS:
+            with self.subTest(sku=sku):
+                self.load(sku)
+                self.sensor("CPU Temp").present = False
+                self.assertEqual(self.run_curve(), [100])
+                self.assertEqual(self.run_curve(), [100])
+                self.assertEqual(self.log.log_warning.call_count, 1)
+                self.assertIn("CPU Temp", self.log.log_warning.call_args[0][0])
+                self.sensor("CPU Temp").present = True
+                self.assertEqual(self.run_curve(), [30])
+                self.assertEqual(self.log.log_notice.call_count, 1)
+
+
+class PoeTemperatureTests(unittest.TestCase):
+    def test_empty_or_invalid_poe_temp_reads_zero(self):
+        for sku in ("es1227_54ts_p2", "es2227_54ts_p"):
+            path = PLATFORMS / sku / "sonic_platform/thermal.py"
+            thermal = load_classes(path, ["Thermal"], ThermalBase=object, Fan=mock.Mock())["Thermal"](7)
+            for raw, expected in (("", 0.0), ("not-a-number", 0.0), ("45", 45.0)):
+                with self.subTest(sku=sku, raw=raw):
+                    with mock.patch.object(thermal, "_Thermal__read_txt_file", return_value=raw):
+                        self.assertEqual(thermal.get_temperature(), expected)
+
 
 if __name__ == "__main__":
     unittest.main()

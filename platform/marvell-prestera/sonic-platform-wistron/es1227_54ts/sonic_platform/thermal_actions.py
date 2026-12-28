@@ -247,6 +247,7 @@ class SetAllFanSpeedAction(SetFanSpeedAction):
     """
     Action to set speed for all fans
     """
+    _missing_curve_sensors = []
 
     def execute(self, thermal_info_dict):
         """
@@ -260,13 +261,27 @@ class SetAllFanSpeedAction(SetFanSpeedAction):
 
             thermal_info_obj = thermal_info_dict[ThermalInfo.INFO_NAME]
             temp_info = thermal_info_obj.get_temp_dict()
-            temp_list = []
-            for key in temp_info:
-                temp_list.append(temp_info[key])
+            # ThermalInfo skips absent sensors (for example a missing PSU), so
+            # look each curve sensor up by name instead of by list position.
             speed = 0
+            missing = []
             for i in range(0, SENSORS_NUM):
-                if SetFanSpeedAction.calc_fan_speed(i, temp_list[SENSOR_INDEX[i]]) > speed:
-                    speed = SetFanSpeedAction.calc_fan_speed(i, temp_list[SENSOR_INDEX[i]])
+                name = self.get_chassis().get_thermal(SENSOR_INDEX[i]).get_name()
+                temp = temp_info.get(name)
+                if temp is None:
+                    missing.append(name)
+                    continue
+                speed = max(speed, SetFanSpeedAction.calc_fan_speed(i, temp))
+            if missing:
+                speed = self.high_temp_speed
+            if missing != type(self)._missing_curve_sensors:
+                if missing:
+                    sonic_logger.log_warning(
+                        "Fan curve sensor(s) {} have no reading; set fans to {}%".format(
+                            ", ".join(missing), speed))
+                else:
+                    sonic_logger.log_notice("All fan curve sensors have readings again")
+                type(self)._missing_curve_sensors = missing
             SetFanSpeedAction.set_all_fan_speed(thermal_info_dict, speed)
 
 @thermal_json_object('high_threshold.control')

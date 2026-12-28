@@ -100,8 +100,13 @@ class Thermal(ThermalBase):
             return float("{:.3f}".format(temp))
         elif self.index == 7:
             raw_temp = self.__read_txt_file("/poe_temp")
-            temp = float(raw_temp)
-            return float("{:.3f}".format(temp))
+            if not raw_temp:
+                return 0.0
+            try:
+                temp = float(raw_temp)
+                return float("{:.3f}".format(temp))
+            except (ValueError, TypeError):
+                return 0.0
         elif self.index == 8:
             from swsscommon.swsscommon import DBConnector
             temp = 0
