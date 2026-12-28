@@ -1,0 +1,6 @@
+diff --git a/src/sonic-swss/debian/rules b/src/sonic-swss/debian/rules
+--- a/src/sonic-swss/debian/rules
++++ b/src/sonic-swss/debian/rules
+@@ -46 +46 @@
+-	make -j2
++	make -j$${SWSS_BUILD_JOBS:-2}

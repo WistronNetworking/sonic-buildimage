@@ -130,7 +130,9 @@ class Sfp(SfpOptoeBase):
 
         value = self._read_cpld_sysfs("present")
         if value is not None:
-            # Presence is typically active-low (0 means present).
+            # Presence is active-low (0 means present). On ES-1227-36TS-B-250
+            # this reads 1 while TX_DISABLE is stuck at 1, then 0 once
+            # TX_DISABLE is cleared and the module links.
             return int(value) == 0
         return False
 

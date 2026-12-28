@@ -28,6 +28,7 @@ class Sfp(SfpOptoeBase):
     # Paths
     EEPROM_PATH = "/sys/bus/i2c/devices/{0}-0050/eeprom"
     GPIO_PATH = "/sys/class/gpio/gpio{0}/value"
+    GPIO_DIRECTION_PATH = "/sys/class/gpio/gpio{0}/direction"
 
     PORT_EEPROM_I2C_MAPPING = {
         49: 5,
@@ -307,11 +308,22 @@ class Sfp(SfpOptoeBase):
             gpio = self._gpio_num(self.PORT_TX_DISABLE_GPIO_MAPPING[self.index])
             if gpio is None:
                 return False
+            gpiodir = self.GPIO_DIRECTION_PATH.format(gpio)
             gpiopin = self.GPIO_PATH.format(gpio)
-            cmdstatus, value = cmd.getstatusoutput('echo {} > {}'.format(tx_disable, gpiopin))
-            if cmdstatus:
-                sonic_logger.log_warning("sfp tx_disable cmdstatus get failed")
-                return False
+            dir_value = "high" if tx_disable else "low"
+            try:
+                with open(gpiodir, "w") as f:
+                    f.write(dir_value)
+                return True
+            except OSError:
+                val = "1" if tx_disable else "0"
+                try:
+                    with open(gpiopin, "w") as f:
+                        f.write(val)
+                    return True
+                except OSError:
+                    sonic_logger.log_warning("sfp tx_disable set failed")
+                    return False
         return True
 
     def tx_disable_channel(self, channel, disable):

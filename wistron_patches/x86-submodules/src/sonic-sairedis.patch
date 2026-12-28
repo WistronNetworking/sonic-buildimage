@@ -1,0 +1,23 @@
+From e3e4cf8e12f56b3673b41280efa1f77b0781ae36 Mon Sep 17 00:00:00 2001
+From: samurai <samurai@local>
+Date: Wed, 2 Dec 2026 10:52:07 +0800
+Subject: [PATCH] Local Wistron/Phase2 build patches
+
+
+diff --git a/pyext/py3/Makefile.am b/pyext/py3/Makefile.am
+index e3b93649..b311d994 100644
+--- a/pyext/py3/Makefile.am
++++ b/pyext/py3/Makefile.am
+@@ -9,8 +9,11 @@ AM_CXXFLAGS = $(SAIINC) -I$(top_srcdir)/lib -I..
+ BUILT_SOURCES = pysairedis_wrap.cpp
+ 
+ _pysairedis_la_SOURCES = pysairedis_wrap.cpp $(SOURCES)
++# SWIG's large module initializer can exceed GCC's optimization memory limit.
++# Keep this diagnostic visible without failing the Python bindings build.
+ _pysairedis_la_CXXFLAGS = $(PYTHON3_CPPFLAGS) $(AM_CXXFLAGS) $(CXXFLAGS_COMMON) \
+-						  -Wno-cast-qual -Wno-shadow -Wno-redundant-decls -Wno-conversion $(NO_CAST_FUNCTION_TYPE)
++						  -Wno-cast-qual -Wno-shadow -Wno-redundant-decls -Wno-conversion $(NO_CAST_FUNCTION_TYPE) \
++						  -Wno-error=disabled-optimization
+ 
+ _pysairedis_la_LDFLAGS = -module \
+ 		-lhiredis -lswsscommon -lpthread \

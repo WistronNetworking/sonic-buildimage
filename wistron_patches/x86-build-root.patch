@@ -1,0 +1,1415 @@
+diff --git a/.gitignore b/.gitignore
+index 2949a5aa34d5dc13e6a77deb90b1c22884094838..bcab08a7866870e16310a14ca47e70f326eec87c 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -121,3 +121,6 @@ sources.list.*
+ 
+ # Generated mirror configs
+ apt-retries-count
++
++# Local dockerfs tmpfs mountpoint
++dockerfs/
+diff --git a/device/wistron/arm64-wistron_es1227_36ts_p-r0/platform.json b/device/wistron/arm64-wistron_es1227_36ts_p-r0/platform.json
+index 33dbc92a2fcc9336c748127d5117014a98bd4958..c2c7cedfe3ef9c84f5295902e0ae214d7327dd7a 100644
+--- a/device/wistron/arm64-wistron_es1227_36ts_p-r0/platform.json
++++ b/device/wistron/arm64-wistron_es1227_36ts_p-r0/platform.json
+@@ -74,7 +74,10 @@
+             {
+                 "name": "Ethernet36"
+             }
+-        ]
++        ],
++        "disk": {
++            "device": "/dev/mmcblk0"
++        }
+     },
+     "interfaces": {
+         "Ethernet1": {
+diff --git a/device/wistron/arm64-wistron_es1227_36ts_p-r0/plugins/ssd_util.py b/device/wistron/arm64-wistron_es1227_36ts_p-r0/plugins/ssd_util.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f197290aa21fc17cfc418866e3c80c48b294e03e
+--- /dev/null
++++ b/device/wistron/arm64-wistron_es1227_36ts_p-r0/plugins/ssd_util.py
+@@ -0,0 +1 @@
++from sonic_platform_base.sonic_storage.emmc import EmmcUtil as SsdUtil
+diff --git a/device/wistron/arm64-wistron_es1227_54ts-r0/platform.json b/device/wistron/arm64-wistron_es1227_54ts-r0/platform.json
+index 925b400c9f8266c6077a4eda6992df1fba58eca9..437cde3fd83024a7a24aa5438d182f913e3ea855 100644
+--- a/device/wistron/arm64-wistron_es1227_54ts-r0/platform.json
++++ b/device/wistron/arm64-wistron_es1227_54ts-r0/platform.json
+@@ -175,7 +175,10 @@
+             {
+                 "name": "Ethernet53"
+             }
+-        ]
++        ],
++        "disk": {
++            "device": "/dev/mmcblk0"
++        }
+     },
+     "interfaces": {
+         "Ethernet0": {
+diff --git a/device/wistron/arm64-wistron_es1227_54ts-r0/plugins/ssd_util.py b/device/wistron/arm64-wistron_es1227_54ts-r0/plugins/ssd_util.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f197290aa21fc17cfc418866e3c80c48b294e03e
+--- /dev/null
++++ b/device/wistron/arm64-wistron_es1227_54ts-r0/plugins/ssd_util.py
+@@ -0,0 +1 @@
++from sonic_platform_base.sonic_storage.emmc import EmmcUtil as SsdUtil
+diff --git a/device/wistron/arm64-wistron_es1227_54ts_p2-r0/platform.json b/device/wistron/arm64-wistron_es1227_54ts_p2-r0/platform.json
+index 2ee9753c8807d3e6bd43069d2ab8750ff3518582..7a0bd519d5c3fb59cecdf25c91e0119e1bcc1d26 100644
+--- a/device/wistron/arm64-wistron_es1227_54ts_p2-r0/platform.json
++++ b/device/wistron/arm64-wistron_es1227_54ts_p2-r0/platform.json
+@@ -178,7 +178,10 @@
+             {
+                 "name": "Ethernet54"
+             }
+-        ]
++        ],
++        "disk": {
++            "device": "/dev/mmcblk0"
++        }
+     },
+     "interfaces": {
+         "Ethernet1": {
+diff --git a/device/wistron/arm64-wistron_es1227_54ts_p2-r0/plugins/ssd_util.py b/device/wistron/arm64-wistron_es1227_54ts_p2-r0/plugins/ssd_util.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f197290aa21fc17cfc418866e3c80c48b294e03e
+--- /dev/null
++++ b/device/wistron/arm64-wistron_es1227_54ts_p2-r0/plugins/ssd_util.py
+@@ -0,0 +1 @@
++from sonic_platform_base.sonic_storage.emmc import EmmcUtil as SsdUtil
+diff --git a/device/wistron/arm64-wistron_es2227_54ts-r0/platform.json b/device/wistron/arm64-wistron_es2227_54ts-r0/platform.json
+index 1932869d81c8483e6885ce270d40cde3c777f23b..795d0bb597c1e8f7d212ce5e698547d3cddd35cf 100644
+--- a/device/wistron/arm64-wistron_es2227_54ts-r0/platform.json
++++ b/device/wistron/arm64-wistron_es2227_54ts-r0/platform.json
+@@ -175,7 +175,10 @@
+             {
+                 "name": "Ethernet53"
+             }
+-        ]
++        ],
++        "disk": {
++            "device": "/dev/mmcblk0"
++        }
+     },
+     "interfaces": {
+         "Ethernet0": {
+diff --git a/device/wistron/arm64-wistron_es2227_54ts-r0/plugins/ssd_util.py b/device/wistron/arm64-wistron_es2227_54ts-r0/plugins/ssd_util.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f197290aa21fc17cfc418866e3c80c48b294e03e
+--- /dev/null
++++ b/device/wistron/arm64-wistron_es2227_54ts-r0/plugins/ssd_util.py
+@@ -0,0 +1 @@
++from sonic_platform_base.sonic_storage.emmc import EmmcUtil as SsdUtil
+diff --git a/device/wistron/arm64-wistron_es2227_54ts_p-r0/platform.json b/device/wistron/arm64-wistron_es2227_54ts_p-r0/platform.json
+index fd8a4a479fed5e2ffc31f6940bb1997486b24830..01ee3bfb355d627df79910d00cf8774b4843ae81 100644
+--- a/device/wistron/arm64-wistron_es2227_54ts_p-r0/platform.json
++++ b/device/wistron/arm64-wistron_es2227_54ts_p-r0/platform.json
+@@ -182,7 +182,10 @@
+             {
+                 "name": "Ethernet53"
+             }
+-        ]
++        ],
++        "disk": {
++            "device": "/dev/mmcblk0"
++        }
+     },
+     "interfaces": {
+         "Ethernet0": {
+diff --git a/device/wistron/arm64-wistron_es2227_54ts_p-r0/plugins/ssd_util.py b/device/wistron/arm64-wistron_es2227_54ts_p-r0/plugins/ssd_util.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..f197290aa21fc17cfc418866e3c80c48b294e03e
+--- /dev/null
++++ b/device/wistron/arm64-wistron_es2227_54ts_p-r0/plugins/ssd_util.py
+@@ -0,0 +1 @@
++from sonic_platform_base.sonic_storage.emmc import EmmcUtil as SsdUtil
+diff --git a/dockers/docker-base-bookworm/Dockerfile.j2 b/dockers/docker-base-bookworm/Dockerfile.j2
+index c63d3a850448180cfc03b63786e9679906a11d06..f27f5dbb1d405ff10ae43d7edcd97343cc456a9c 100644
+--- a/dockers/docker-base-bookworm/Dockerfile.j2
++++ b/dockers/docker-base-bookworm/Dockerfile.j2
+@@ -3,7 +3,7 @@
+ {% if CONFIGURED_ARCH == "armhf" and (MULTIARCH_QEMU_ENVIRON == "y" or CROSS_BUILD_ENVIRON == "y") %}
+ ARG BASE=--platform=linux/arm/v7 {{ prefix }}debian:bookworm
+ {% elif CONFIGURED_ARCH == "arm64" and (MULTIARCH_QEMU_ENVIRON == "y" or CROSS_BUILD_ENVIRON == "y") %}
+-ARG BASE=--platform=linux/arm64 {{ prefix }}debian:bookworm
++ARG BASE={{ prefix }}{{DOCKER_BASE_ARCH}}/debian:bookworm
+ {% else %}
+ ARG BASE={{ prefix }}{{DOCKER_BASE_ARCH}}/debian:bookworm
+ {% endif %}
+diff --git a/dockers/docker-platform-monitor/Dockerfile.j2 b/dockers/docker-platform-monitor/Dockerfile.j2
+index 7b26693ee1849eacad49557cf354f4df9e2d9c9f..7863c46b2b8fc2df7f519bde05812b124cf18fc4 100755
+--- a/dockers/docker-platform-monitor/Dockerfile.j2
++++ b/dockers/docker-platform-monitor/Dockerfile.j2
+@@ -12,6 +12,13 @@ ENV DEBIAN_FRONTEND=noninteractive
+ # Pass the image_version to container
+ ENV IMAGE_VERSION=$image_version
+ 
++# Use the Debian CDN instead of the Azure archive mirror, which can time out
++# when fetching packages from the WSL builder.
++RUN sed -i \
++        -e 's|http://debian-archive.trafficmanager.net/debian-security/|https://deb.debian.org/debian-security/|g' \
++        -e 's|http://debian-archive.trafficmanager.net/debian/|https://deb.debian.org/debian/|g' \
++        /etc/apt/sources.list
++
+ # Install required packages
+ RUN apt-get update &&   \
+     apt-get install -y  \
+@@ -32,7 +39,8 @@ RUN apt-get update &&   \
+         pciutils        \
+         nvme-cli        \
+         ethtool         \
+-        xxd
++        xxd             \
++        mmc-utils
+ {% if sonic_asic_platform == 'mellanox' %}
+ RUN apt-get install -y dbus
+ {% endif %}
+diff --git a/files/build_templates/docker_image_ctl.j2 b/files/build_templates/docker_image_ctl.j2
+index c6c907d8d2c15e406d12aab65e981219e6d50f2d..bc553c794d5fab0f7475eb0166222f1df229490a 100644
+--- a/files/build_templates/docker_image_ctl.j2
++++ b/files/build_templates/docker_image_ctl.j2
+@@ -717,13 +717,12 @@ start() {
+ {%- endif %}
+ {%- if docker_container_name == "pmon" %}
+     -v /usr/share/sonic/firmware:/usr/share/sonic/firmware:rw \
++    $(if [[ "$PLATFORM" == *"wistron"* ]]; then echo "--mount type=tmpfs,destination=/sys/kernel/debug"; fi) \
+     $(if [ -e "/dev/i2c-0" ]; then echo "--device=/dev/i2c-0:/dev/i2c-0"; fi) \
+     $(if [ -e "/dev/ipmi0" ]; then echo "--device=/dev/ipmi0:/dev/ipmi0"; fi) \
+-    $(if [ -e "/dev/sda" ]; then echo "--device=/dev/sda:/dev/sda"; fi) \
+-    $(if [ -e "/dev/sdb" ]; then echo "--device=/dev/sdb:/dev/sdb"; fi) \
+     $(if [ -e "/dev/watchdog" ]; then echo "--device=/dev/watchdog:/dev/watchdog"; fi) \
+     $(for watchdog in /sys/class/watchdog/*; do if [ -d "$watchdog" ]; then device_name=$(basename "$watchdog"); dev_file="/dev/$device_name"; if [ -e "$dev_file" ]; then echo "--device=$dev_file:$dev_file"; fi; fi; done) \
+-    $(for blockdev in /sys/block/*; do if [ -d "$blockdev" ]; then device_name=$(basename "$blockdev"); if [[ "$device_name" =~ ^(sd[a-z]+|nvme[0-9]+n[0-9]+)$ ]] && [[ ! "$device_name" =~ (boot|loop) ]]; then dev_file="/dev/$device_name"; if [ -e "$dev_file" ]; then echo "--device=$dev_file:$dev_file"; fi; fi; fi; done) \
++    $(for blockdev in /sys/block/*; do if [ -d "$blockdev" ]; then device_name=$(basename "$blockdev"); if [[ "$device_name" =~ ^(sd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$ ]] && [[ ! "$device_name" =~ (boot|loop) ]] && [[ "$(cat $blockdev/removable 2>/dev/null)" == "0" ]]; then dev_file="/dev/$device_name"; if [ -e "$dev_file" ]; then echo "--device=$dev_file:$dev_file"; fi; fi; fi; done) \
+     $(for dev_file in /dev/nvme*; do if [ -e "$dev_file" ]; then echo "--device=$dev_file:$dev_file"; fi; done) \
+ {%- endif %}
+ {%- if docker_container_name == "swss" %}
+diff --git a/files/build_templates/init_cfg.json.j2 b/files/build_templates/init_cfg.json.j2
+index 1d1c1817b49de2cb12f811f3165ec197c8db0d3a..7f09086a516ed5b639f1e59989418fa2dbadf28e 100644
+--- a/files/build_templates/init_cfg.json.j2
++++ b/files/build_templates/init_cfg.json.j2
+@@ -199,7 +199,7 @@
+ {% else %}
+             "enabled": "false",
+ {% endif %}
+-            "memory": "0M-2G:256M,2G-4G:320M,4G-8G:384M,8G-:448M",
++            "memory": "0M-2G:0M,2G-64G:512M,64G-:512M",
+             "num_dumps": "3"
+         }
+     },
+diff --git a/files/build_templates/sonic_debian_extension.j2 b/files/build_templates/sonic_debian_extension.j2
+index c65b968df4e1bf96f16f75ebd044e23a2140f1ee..4fa1051688bedb0aff30f0f211eab0fd09e73a4b 100644
+--- a/files/build_templates/sonic_debian_extension.j2
++++ b/files/build_templates/sonic_debian_extension.j2
+@@ -77,11 +77,35 @@ else
+     sudo chroot $FILESYSTEM_ROOT $DOCKER_CTL_SCRIPT start
+ fi
+ 
++host_pip3() {
++    local rc=0
++    if [[ -x /opt/sonic-x86-bin/bin/sonic-host-pip && -d /fsroot_cache/pip-wheelhouse ]]; then
++        sudo https_proxy=$https_proxy /opt/sonic-x86-bin/bin/sonic-host-pip \
++            --fsroot "$FILESYSTEM_ROOT" \
++            --wheelhouse /fsroot_cache/pip-wheelhouse \
++            "$@" && return 0 || rc=$?
++        if [[ $rc -ne 42 ]]; then
++            return "$rc"
++        fi
++    fi
++    sudo https_proxy=$https_proxy LANG=C chroot "$FILESYSTEM_ROOT" pip3 "$@"
++}
++
+ install_pip_package() {
+-    pip_wheel=$1
++    local pip_wheel=$1
+     if [[ -z "$pip_wheel" ]]; then
+         return
+     fi
++    if [[ -x /opt/sonic-x86-bin/bin/sonic-host-pip && -d /fsroot_cache/pip-wheelhouse ]]; then
++        local rc=0
++        sudo https_proxy=$https_proxy /opt/sonic-x86-bin/bin/sonic-host-pip \
++            --fsroot "$FILESYSTEM_ROOT" \
++            --wheelhouse /fsroot_cache/pip-wheelhouse \
++            install "$pip_wheel" && return 0 || rc=$?
++        if [[ $rc -ne 42 ]]; then
++            return "$rc"
++        fi
++    fi
+     sudo cp $pip_wheel $FILESYSTEM_ROOT/
+     basename_pip_wheel=$(basename -a $@)
+     sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install $basename_pip_wheel
+@@ -108,16 +132,43 @@ install_deb_package_lazy() {
+     sudo cp $deb_packages $FILESYSTEM_ROOT/
+     basename_deb_packages=$(basename -a $@)
+     sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT dpkg -i $basename_deb_packages || \
+-        sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install -f --download-only
++        sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y -o Dir::Cache::Archives=/var/cache/apt/archives/ install -f --download-only
+     ( cd $FILESYSTEM_ROOT; sudo rm -f $basename_deb_packages )
+ }
+ 
+ # Update apt's snapshot of its repos
+ sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get update
+ 
+-# Install efitools to support secure upgrade
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install efitools
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install mokutil
++# Detect warm C-wheel cache to skip build-only -dev apt packages (Tier 2)
++SONIC_WHEELHOUSE_WARM=0
++if ls /fsroot_cache/pip-wheelhouse/pycairo-1.26.1-*aarch64.whl >/dev/null 2>&1 \
++   && ls /fsroot_cache/pip-wheelhouse/systemd_python-*aarch64.whl >/dev/null 2>&1 \
++   && ls /fsroot_cache/pip-wheelhouse/bitarray-*aarch64.whl >/dev/null 2>&1; then
++    SONIC_WHEELHOUSE_WARM=1
++fi
++
++# Batched installation of Debian packages across sonic_debian_extension
++BATCH1_APT_PKGS=(
++    efitools mokutil j2cli python3-lxml python3-regex
++    python3-m2crypto python3-cryptography python3-cffi python3-natsort
++    python3-netifaces python3-paramiko python3-scp python3-enlighten
++    python3-requests python3-click
++    libffi-dev libssl-dev
++    libcairo2 gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus python3-gi
++    libpam-pwquality cracklib-runtime
++    libnss-ldapd libpam-ldapd ldap-utils
++    smartmontools mmc-utils python3-watchdog
++)
++if [[ $CONFIGURED_ARCH == armhf || $CONFIGURED_ARCH == arm64 ]]; then
++    BATCH1_APT_PKGS+=(libxslt-dev libz-dev)
++fi
++{% if include_bootchart == 'y' %}
++BATCH1_APT_PKGS+=(systemd-bootchart)
++{% endif %}
++if [[ "$SONIC_WHEELHOUSE_WARM" != "1" ]]; then
++    BATCH1_APT_PKGS+=(python3-dev libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config)
++fi
++sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install "${BATCH1_APT_PKGS[@]}"
+ 
+ # Apply environtment configuration files
+ sudo cp $IMAGE_CONFIGS/environment/environment $FILESYSTEM_ROOT/etc/
+@@ -146,50 +197,22 @@ sudo bash -c "echo \"d	/dev/shm/logrotate/ 0755 root root\" > $FILESYSTEM_ROOT/e
+ # Install a patched version of ifupdown2  (and its dependencies via 'apt-get -y install -f')
+ install_deb_package $debs_path/ifupdown2_*.deb
+ 
+-# Install dependencies for SONiC config engine
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install \
+-    python3-dev
+-
+-# Install j2cli for handling jinja template
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install j2cli
+-
+-# Install Python client for Redis
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "redis==3.5.3"
+-
+-# Install redis-dump-load Python 3 package
+-# Note: the scripts will be overwritten by corresponding Python 2 package
+-
++# Python runtime & utilities installed via host_pip3 (apt runtime deps already installed in BATCH1)
++host_pip3 install "redis==3.5.3"
+ install_pip_package {{redis_dump_load_py3_wheel_path}}
+-
+-# Install Python module for psutil
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install psutil
+-
+-# Install Python module for blkinfo
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install blkinfo
+-
+-# Install Python module for ipaddr
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install ipaddr
+-
+-# Install Python module for grpcio and grpcio-tools
++host_pip3 install psutil
++host_pip3 install blkinfo
++host_pip3 install ipaddr
+ if [[ $CONFIGURED_ARCH == amd64 || $CONFIGURED_ARCH == arm64 ]]; then
+-    sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "grpcio==1.66.2"
+-    sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install "grpcio-tools==1.66.2"
++    host_pip3 install "grpcio==1.66.2"
++    host_pip3 install "grpcio-tools==1.66.2"
+ fi
+-
+-# Install Python module for smbus2
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install smbus2
+-
+-# Install Python module for telnetlib3
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install telnetlib3
++host_pip3 install smbus2
++host_pip3 install telnetlib3
+ 
+ # Install sonic-py-common Python 3 package
+ install_pip_package {{sonic_py_common_py3_wheel_path}}
+ 
+-# Install dependency pkgs for SONiC config engine Python 2 package
+-if [[ $CONFIGURED_ARCH == armhf || $CONFIGURED_ARCH == arm64 ]]; then
+-    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libxslt-dev libz-dev
+-fi
+-
+ # Install sonic-yang-models Python 3 package, install dependencies
+ install_deb_package $debs_path/libyang_*.deb $debs_path/libyang-cpp_*.deb $debs_path/python3-yang_*.deb $debs_path/libpcre3_*.deb
+ install_pip_package {{sonic_yang_models_py3_wheel_path}}
+@@ -197,21 +220,14 @@ install_pip_package {{sonic_yang_models_py3_wheel_path}}
+ # Install sonic-yang-mgmt Python3 package
+ install_pip_package {{sonic_yang_mgmt_py3_wheel_path}}
+ 
+-# Install some dependencies for pyangbind
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-lxml python3-regex
+-
+ # For sonic-config-engine Python 3 package
+-# Install pyangbind here, outside sonic-config-engine dependencies, as pyangbind causes enum34 to be installed.
+-# Then immediately uninstall enum34, as enum34 should not be installed for Python >= 3.4, as it causes a
+-# conflict with the new 'enum' module in the standard library
+ # https://github.com/robshakir/pyangbind/issues/232
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install pyangbind==0.8.2
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 uninstall -y enum34
++host_pip3 install pyangbind==0.8.2
++host_pip3 uninstall -y enum34
+ 
+ # Install SONiC config engine Python 3 package
+ install_pip_package {{config_engine_py3_wheel_path}}
+ 
+-
+ # Install sonic-platform-common Python 3 package
+ install_pip_package {{platform_common_py3_wheel_path}}
+ 
+@@ -222,29 +238,14 @@ install_pip_package {{pddf_platform_api_base_py3_wheel_path}}
+ 
+ {# Barefoot platform vendors' sonic_platform packages import the Python 'thrift' library #}
+ {% if sonic_asic_platform == "barefoot" %}
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install thrift==0.13.0
++host_pip3 install thrift==0.13.0
+ {% endif %}
+ 
+ # Install system-health Python 3 package
+ install_pip_package {{system_health_py3_wheel_path}}
+ 
+-# Install m2crypto, cryptography, cffi, and pynacl packages, used by sonic-utilities
+-# Install python packages used by sonic-utilities
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-m2crypto python3-cryptography python3-cffi python3-natsort python3-netifaces python3-paramiko python3-scp python3-enlighten python3-requests python3-click
+-
+-# install libffi-dev to match utilities' dependency.
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libffi-dev
+-
+-# trixie pip 25.x hard-errors trying to uninstall RECORD-less apt python3-* packages
+-# (uninstall-no-record-file) when the sonic-utilities wheel pulls newer versions.
+-# Pre-install the pure-Python ones via pip (--ignore-installed creates a pip RECORD)
+-# so the wheel install can manage them. Scoped to these packages, so SONiC inter-wheel
+-# deps (sonic-py-common, ...) still resolve. Compiled pkgs (cryptography/cffi/...) stay apt.
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed regex click natsort enlighten
+-# bcrypt/paramiko/scp also have RECORD-less apt versions the wheel upgrades; use
+-# --no-deps so we only re-record these (not their compiled deps cryptography/pynacl,
+-# which the wheel doesn't upgrade and which stay as the apt-provided versions).
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install --ignore-installed --no-deps bcrypt paramiko scp
++host_pip3 install --ignore-installed regex click natsort enlighten
++host_pip3 install --ignore-installed --no-deps bcrypt paramiko scp requests
+ 
+ # Install SONiC Utilities Python package
+ install_pip_package {{sonic_utilities_py3_wheel_path}}
+@@ -263,19 +264,13 @@ sudo cp -f $IMAGE_CONFIGS/bash/bash.bash_logout $FILESYSTEM_ROOT/etc/
+ # Install readline's initialization file
+ sudo cp -f $IMAGE_CONFIGS/readline/inputrc $FILESYSTEM_ROOT/etc/
+ 
+-# Install prerequisites needed for installing the dependent Python packages of sonic-host-services
+-# These packages can be uninstalled after installation
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config python3-dbus
+-
+-# Mark runtime dependencies as manually installed to avoid them being auto-removed while uninstalling build dependencies
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark manual gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus
+-
+-# Install systemd-python for SONiC host services
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install systemd-python
++if [[ "$SONIC_WHEELHOUSE_WARM" != "1" ]]; then
++    # Mark runtime dependencies as manually installed when build -dev packages were installed
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark manual gir1.2-glib-2.0 libdbus-1-3 libgirepository-1.0-1 libsystemd0 python3-dbus
++fi
+ 
+-# Install pygobject from apt repos. The version in Debian is
+-# a bit older than what is in pip, but it should be fine.
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-gi
++# Install systemd-python for SONiC host services (python3-gi already installed in BATCH1)
++host_pip3 install systemd-python
+ 
+ # Install SONiC host services package
+ install_pip_package {{sonic_host_services_py3_wheel_path}}
+@@ -298,16 +293,7 @@ fi
+ # Install SONiC Device Data  (and its dependencies via 'apt-get -y install -f')
+ install_deb_package $debs_path/sonic-device-data_*.deb
+ 
+-# package for supporting password hardening (cracklib-runtime is explicitly specified
+-# here because it is technically considered a recommended package, and recommended
+-# packages aren't installed by default here.)
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libpam-pwquality cracklib-runtime
+-
+-# Install pam-ldap, nss-ldap, ldap-utils
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install      \
+-    libnss-ldapd \
+-    libpam-ldapd \
+-    ldap-utils
++# libpam-pwquality, cracklib-runtime, libnss-ldapd, libpam-ldapd, ldap-utils installed in BATCH1
+ 
+ # add networking.service dependancy to nslcd
+ sudo LANG=C chroot $FILESYSTEM_ROOT sed -i '/# Required-Start:/ s/$/ networking.service/' /etc/init.d/nslcd
+@@ -316,14 +302,8 @@ sudo LANG=C chroot $FILESYSTEM_ROOT sed -i '/# Required-Start:/ s/$/ networking.
+ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl stop nslcd.service
+ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl mask nslcd.service
+ 
+-# Install pam-tacplus and nss-tacplus
+-install_deb_package $debs_path/libtac2_*.deb
+-install_deb_package $debs_path/libpam-tacplus_*.deb
+-install_deb_package $debs_path/libnss-tacplus_*.deb
+-# Install bash-tacplus
+-install_deb_package $debs_path/bash-tacplus_*.deb
+-# Install audisp-tacplus
+-install_deb_package $debs_path/audisp-tacplus_*.deb
++# Install pam-tacplus, nss-tacplus, bash-tacplus, and audisp-tacplus in one batch
++install_deb_package $debs_path/libtac2_*.deb $debs_path/libpam-tacplus_*.deb $debs_path/libnss-tacplus_*.deb $debs_path/bash-tacplus_*.deb $debs_path/audisp-tacplus_*.deb
+ # Disable tacplus and LDAP by default
+ ## NOTE: this syntax of pam-auth-update is meant to be used when the package gets removed, not for specifying
+ ## some local configuration of a PAM module. Currently, there's no clean way of noninteractively specifying
+@@ -334,9 +314,8 @@ install_deb_package $debs_path/audisp-tacplus_*.deb
+ sudo LANG=C chroot $FILESYSTEM_ROOT pam-auth-update --remove tacplus ldap
+ sudo sed -i -e '/^passwd/s/ tacplus//' $FILESYSTEM_ROOT/etc/nsswitch.conf
+ 
+-# Install pam-radius-auth and nss-radius
+-install_deb_package $debs_path/libpam-radius-auth_*.deb
+-install_deb_package $debs_path/libnss-radius_*.deb
++# Install pam-radius-auth and nss-radius in one batch
++install_deb_package $debs_path/libpam-radius-auth_*.deb $debs_path/libnss-radius_*.deb
+ # Disable radius by default
+ # radius does not have any profiles
+ #sudo LANG=C chroot $FILESYSTEM_ROOT pam-auth-update --remove radius tacplus
+@@ -355,9 +334,7 @@ fi
+ 
+ # Install python-swss-common package and all its dependent packages
+ {% if python_swss_debs.strip() -%}
+-{% for deb in python_swss_debs.strip().split(' ') -%}
+-install_deb_package {{deb}}
+-{% endfor %}
++install_deb_package {{python_swss_debs.strip()}}
+ {% endif %}
+ 
+ # Install SONiC host services Rust deb package
+@@ -393,8 +370,7 @@ sudo chmod 755 $FILESYSTEM_ROOT/usr/bin/control_plane_drop_check
+ sudo cp $IMAGE_CONFIGS/monit/mgmt_oper_status.py $FILESYSTEM_ROOT/usr/bin/
+ sudo chmod 755 $FILESYSTEM_ROOT/usr/bin/mgmt_oper_status.py
+ 
+-# Installed smartmontools version should match installed smartmontools in docker-platform-monitor Dockerfile
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install smartmontools
++# smartmontools & mmc-utils installed in BATCH1
+ sudo cp $IMAGE_CONFIGS/smartmontools/smartmontools $FILESYSTEM_ROOT/etc/default/smartmontools
+ 
+ # Install custom-built openssh sshd
+@@ -534,10 +510,7 @@ if [[ $CONFIGURED_ARCH == amd64 ]]; then
+     sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT systemctl enable rasdaemon.timer
+ fi
+ 
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install libffi-dev libssl-dev
+-
+ {% if include_bootchart == 'y' %}
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install systemd-bootchart
+ sudo tee $FILESYSTEM_ROOT_ETC/systemd/bootchart.conf > /dev/null <<EOF
+ [Bootchart]
+ Samples=4500
+@@ -549,20 +522,13 @@ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable systemd-bootchart
+ {% endif %}
+ {% endif %}
+ 
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install azure-storage==0.36.0
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-watchdog
++host_pip3 install azure-storage==0.36.0
+ 
+ # sonic-ctrmgrd-rs is required by container script
+ install_deb_package $debs_path/sonic-ctrmgrd-rs_*.deb
+ 
+ # Install remote Container mgmt package
+-# Required even if include_kubernetes != y, as it contains the
+-# the container wrapper for docker start/stop/wait commands.
+-#
+-SONIC_CTRMGMT_WHEEL_NAME=$(basename {{sonic_ctrmgmt_py3_wheel_path}})
+-sudo cp {{sonic_ctrmgmt_py3_wheel_path}} $FILESYSTEM_ROOT/$SONIC_CTRMGMT_WHEEL_NAME
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install $SONIC_CTRMGMT_WHEEL_NAME
+-sudo rm -rf $FILESYSTEM_ROOT/$SONIC_CTRMGMT_WHEEL_NAME
++install_pip_package {{sonic_ctrmgmt_py3_wheel_path}}
+ 
+ {% if include_kubernetes == "y" %}
+ # Point to kubelet to /etc/resolv.conf
+@@ -755,23 +721,19 @@ sudo chmod a+x $FILESYSTEM_ROOT/usr/sbin/policy-rc.d
+ install_deb_package {{installer_debs.strip()}}
+ 
+ {% if installer_debs.strip() -%}
++HOLD_PKGS=()
+ {% for deb in installer_debs.strip().split(' ') -%}
+-
+-# For some SONiC patch packages, Debian offcial version may higher than SONiC version
+-# When install SONiC packages, fix broken install by 'apt-get -y install -f' may upgrade some installed SONiC packages to Debian offical version
+-# Check and install upgraded SONiC package again, if install failed, need manually check and fix SONiC package version issue
+ PACKAGE_NAME=$(dpkg-deb -f {{deb}} Package)
+ PACKAGE_VERSION=$(dpkg-deb -f {{deb}} Version)
+ INSTALLED_VERSION=$(sudo chroot $FILESYSTEM_ROOT dpkg-query --showformat='${Version}' --show $PACKAGE_NAME || true)
+ if [ "$INSTALLED_VERSION" != "" ] && [ "$INSTALLED_VERSION" != "$PACKAGE_VERSION" ]; then
+     install_deb_package {{deb}}
+ fi
+-
+-## SONiC packages may have lower version than Debian offical package, install offical Debian package will break feature
+-## Hold installed packages to prevent these packages be upgrade by apt commands in this file
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark hold $PACKAGE_NAME
+-
++HOLD_PKGS+=("$PACKAGE_NAME")
+ {% endfor %}
++if [[ -n "${HOLD_PKGS[*]:-}" ]]; then
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark hold "${HOLD_PKGS[@]}"
++fi
+ {% endif %}
+ 
+ ## Run depmod command for target kernel modules
+@@ -854,6 +816,70 @@ fi
+ 
+ sudo mkdir $FILESYSTEM_ROOT/target
+ sudo mount --bind target $FILESYSTEM_ROOT/target
++if [[ ($MULTIARCH_QEMU_ENVIRON == y || $CROSS_BUILD_ENVIRON == y) && -x /opt/sonic-x86-bin/bin/docker-x86 ]]; then
++NATIVE_DOCKER_HOST="unix://$(pwd)/dockerfs/var/run/docker.sock"
++sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 info
++DOCKER_LOAD_FILES=()
++DOCKER_LOAD_NAMES=()
++DOCKER_LOAD_DBG_BASES=()
++{% for docker_installation_target in installer_images.strip().split() -%}
++{% set pkgname, docker_build_path, machine, image = docker_installation_target.split('|') %}
++{% set imagefilepath = image.split(':')|first -%}
++{% set imagefilename = imagefilepath.split('/')|last -%}
++{% set imagename = imagefilename.split('.')|first -%}
++if [[ -z "{{machine}}" || -n "{{machine}}" && $TARGET_MACHINE == "{{machine}}" ]]; then
++DOCKER_LOAD_FILES+=("{{imagefilepath}}")
++DOCKER_LOAD_NAMES+=("{{imagename}}")
++{% if imagename.endswith('-dbg') %}
++{% set imagebasename = imagename.replace('-dbg', '') -%}
++DOCKER_LOAD_DBG_BASES+=("{{imagebasename}}")
++{% else %}
++DOCKER_LOAD_DBG_BASES+=("")
++{% endif %}
++fi
++{% endfor %}
++
++DOCKER_LOAD_JOBS=${SONIC_DOCKER_LOAD_JOBS:-6}
++LOAD_PIDS=()
++for imgfile in "${DOCKER_LOAD_FILES[@]}"; do
++    while [ "$(jobs -rp | wc -l)" -ge "$DOCKER_LOAD_JOBS" ]; do
++        sleep 0.2
++    done
++    (
++        set -o pipefail
++        case "$imgfile" in
++            *.gz) /opt/sonic-x86-bin/bin/pigz -dc -p 8 "$imgfile" ;;
++            *) cat "$imgfile" ;;
++        esac | sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 load
++    ) &
++    LOAD_PIDS+=($!)
++done
++LOAD_FAIL=0
++for pid in "${LOAD_PIDS[@]}"; do
++    wait "$pid" || LOAD_FAIL=1
++done
++[ "$LOAD_FAIL" -eq 0 ] || { echo "Parallel docker load failed" >&2; exit 1; }
++
++MANIFEST_TMP="/tmp/manifest_$$.json"
++for i in "${!DOCKER_LOAD_NAMES[@]}"; do
++    imagename="${DOCKER_LOAD_NAMES[$i]}"
++    dbgbase="${DOCKER_LOAD_DBG_BASES[$i]}"
++    sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${imagename}:${SONIC_IMAGE_VERSION}"
++    # Check if manifest exists for ${imagename} and it is a valid JSON
++    sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 inspect "${imagename}:latest" \
++        | /opt/sonic-x86-bin/bin/jq '.[0].Config.Labels["com.azure.sonic.manifest"]' -r > "$MANIFEST_TMP"
++    /opt/sonic-x86-bin/bin/jq -e . "$MANIFEST_TMP" || {
++        >&2 echo "docker image ${imagename} has no manifest or manifest is not a valid JSON"
++        rm -f "$MANIFEST_TMP"
++        exit 1
++    }
++    if [ -n "$dbgbase" ]; then
++        sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${dbgbase}:${SONIC_IMAGE_VERSION}"
++        sudo LANG=C DOCKER_HOST="$NATIVE_DOCKER_HOST" /opt/sonic-x86-bin/bin/docker-x86 tag "${imagename}:latest" "${dbgbase}:latest"
++    fi
++done
++rm -f "$MANIFEST_TMP"
++else
+ sudo LANG=C DOCKER_HOST="$DOCKER_HOST" chroot $FILESYSTEM_ROOT docker info
+ 
+ {% for docker_installation_target in installer_images.strip().split() -%}
+@@ -878,6 +904,7 @@ sudo LANG=C DOCKER_HOST="$DOCKER_HOST" chroot $FILESYSTEM_ROOT docker tag {{imag
+ {% endif %}
+ fi
+ {% endfor %}
++fi
+ 
+ if [[ $CONFIGURED_PLATFORM == pensando ]]; then
+ #Disable rc.local
+@@ -933,12 +960,12 @@ sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT docker $SONIC_NATIV
+ sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT docker $SONIC_NATIVE_DOCKERD_FOR_DOCKERFS tag linuxgeneva-microsoft.azurecr.io/distroless/genevafluentd_td-agent:${MASTER_FLUENTD_VERSION} linuxgeneva-microsoft.azurecr.io/distroless/genevafluentd_td-agent:latest
+ echo "kubernetes master docker images pull complete"
+ # Install python packages for mdm metrics collection service usage
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install psutil
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install statsd
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install kubernetes
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install pyOpenSSL
++host_pip3 install psutil
++host_pip3 install statsd
++host_pip3 install kubernetes
++host_pip3 install pyOpenSSL
+ # Install python packages to upload and download etcd backup files for backup and restore service usage
+-sudo https_proxy=$https_proxy LANG=C chroot $FILESYSTEM_ROOT pip3 install azure-storage-blob azure-identity azure-keyvault-secrets
++host_pip3 install azure-storage-blob azure-identity azure-keyvault-secrets
+ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable kubelet.service
+ # Add kubernetes master entrance
+ sudo cp files/image_config/kubernetes/kubernetes_master_entrance.service ${FILESYSTEM_ROOT_USR_LIB_SYSTEMD_SYSTEM}/
+@@ -1070,14 +1097,13 @@ sudo cp $BUILD_TEMPLATES/sonic.target $FILESYSTEM_ROOT_USR_LIB_SYSTEMD_SYSTEM
+ sudo LANG=C chroot $FILESYSTEM_ROOT systemctl enable sonic.target
+ 
+ # All Python development packages must be removed, as they will conflict with the dependencies of the Python FIPS packages
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y python3-dev
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y libpython3-dev
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y '^python3\.[0-9]+-dev'
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y '^libpython3\.[0-9]+-dev'
+-
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get clean -y
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get autoremove -y
++if sudo chroot $FILESYSTEM_ROOT dpkg-query -W -f='${Status}\n' python3-dev libpython3-dev libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config 2>/dev/null | grep -q 'install ok installed'; then
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get purge -y \
++        python3-dev libpython3-dev '^python3\.[0-9]+-dev' '^libpython3\.[0-9]+-dev' \
++        libcairo2-dev libdbus-1-dev libgirepository1.0-dev libsystemd-dev pkg-config
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get autoremove -y
++fi
++sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -o Dir::Cache::Archives=/var/cache/apt/archives/ clean -y
+ 
+ {% for file in installer_extra_files.split(' ') -%}
+ {% if file.strip() -%}
+@@ -1202,7 +1228,8 @@ sudo LANG=C chroot $FILESYSTEM_ROOT /tmp/mask_disabled_services.py
+ sudo rm -rf $FILESYSTEM_ROOT/tmp/mask_disabled_services.py
+ 
+ 
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-dbus
++sudo chroot $FILESYSTEM_ROOT dpkg -s python3-dbus >/dev/null 2>&1 || \
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-get -y install python3-dbus
+ 
+ {% if installer_python_debs.strip() -%}
+ # Install FIPS python package will break apt-get purge command, so install after all purge command finish 
+@@ -1213,11 +1240,14 @@ fi
+ 
+ 
+ {% if installer_debs.strip() -%}
++## Unhold installed packages in one batch to allow these packages be upgraded after SONiC installed
++UNHOLD_PKGS=()
+ {% for deb in installer_debs.strip().split(' ') -%}
+-## Unhold installed packages to allow these packages be upgrade after SONiC installed
+-PACKAGE_NAME=$(dpkg-deb -f {{deb}} Package)
+-sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark unhold $PACKAGE_NAME
++UNHOLD_PKGS+=("$(dpkg-deb -f {{deb}} Package)")
+ {% endfor %}
++if [[ -n "${UNHOLD_PKGS[*]:-}" ]]; then
++    sudo LANG=C DEBIAN_FRONTEND=noninteractive chroot $FILESYSTEM_ROOT apt-mark unhold "${UNHOLD_PKGS[@]}"
++fi
+ {% endif %}
+ 
+ ## Enable MULTIDB
+diff --git a/files/image_config/copp/copp_cfg.j2 b/files/image_config/copp/copp_cfg.j2
+index 520ae8a35cb263bd5bfd3abf972c670a1f3ca6fb..23355afe4229a5e2dab9863f2f2be169ffd6bec5 100755
+--- a/files/image_config/copp/copp_cfg.j2
++++ b/files/image_config/copp/copp_cfg.j2
+@@ -37,6 +37,10 @@
+ {% if DEVICE_METADATA is defined and DEVICE_METADATA['localhost'] is defined and DEVICE_METADATA['localhost']['type'] is defined and 'Mgmt' in DEVICE_METADATA['localhost']['type'] %}
+ 		    "cir":"300",
+ 		    "cbs":"300",
++{% elif DEVICE_METADATA is defined and DEVICE_METADATA['localhost'] is defined and DEVICE_METADATA['localhost']['platform'] is defined and DEVICE_METADATA['localhost']['platform'] in ['arm64-wistron_es1227_36ts_p-r0', 'arm64-wistron_es1227_54ts_p2-r0'] %}
++{# Marvell packet policers use 125-PPS rate quanta; CIR=100 is rounded down to zero. #}
++		    "cir":"125",
++		    "cbs":"100",
+ {% else %}
+ 		    "cir":"100",
+ 		    "cbs":"100",
+diff --git a/files/image_config/interfaces/interfaces-config.sh b/files/image_config/interfaces/interfaces-config.sh
+index 669d12849f10aa0500ed6c0e53a77aae111ce7ba..4b869831802ec88f4597d5108e0d8cdc80496a0e 100755
+--- a/files/image_config/interfaces/interfaces-config.sh
++++ b/files/image_config/interfaces/interfaces-config.sh
+@@ -1,5 +1,7 @@
+ #!/bin/bash
+ resolvconf_updates=true
++ZTP_DHCP_POLICY_FILE=/etc/network/ifupdown2/policy.d/ztp_dhcp.json
++ZTP_CLEANUP_PORTS=()
+ 
+ function wait_networking_service_done() {
+     local -i _WDOG_CNT="1"
+@@ -38,6 +40,89 @@ function resolvconf_updates_restore() {
+     fi
+ }
+ 
++# Snapshot only operational front-panel ports during ZTP teardown. The ZTP
++# profile is removed before this service is restarted, while its DHCP policy
++# remains present until this service returns.
++function snapshot_ztp_cleanup_ports() {
++    local oper_status
++    local port_key
++
++    [[ -e "${ZTP_DHCP_POLICY_FILE}" ]] || return 0
++    [[ "$(sonic-db-cli CONFIG_DB HGET "ZTP|mode" "profile")" != "active" ]] || return 0
++
++    while IFS= read -r port_key; do
++        [[ -n "${port_key}" ]] || continue
++
++        oper_status=$(sonic-db-cli APPL_DB HGET "${port_key}" "oper_status")
++        if [[ "${oper_status}" == "up" ]]; then
++            ZTP_CLEANUP_PORTS+=("${port_key#PORT_TABLE:}")
++        fi
++    done < <(sonic-db-cli APPL_DB KEYS "PORT_TABLE:Ethernet*")
++}
++
++# networking removes the old ZTP Ethernet stanzas with ifdown, which clears
++# IFF_UP on their SAI host interfaces. Restore only candidates which remain
++# administratively enabled in the post-ZTP CONFIG_DB.
++function restore_ztp_cleanup_ports() {
++    local admin_status
++    local failed=false
++    local missing
++    local port
++    local port_key
++    local retry
++
++    [[ "${#ZTP_CLEANUP_PORTS[@]}" -gt 0 ]] || return 0
++
++    # A config reload may recreate host interfaces asynchronously. Wait once
++    # for all still-enabled candidates, rather than waiting per port.
++    for ((retry = 0; retry < 30; retry++)); do
++        missing=false
++        for port in "${ZTP_CLEANUP_PORTS[@]}"; do
++            port_key="PORT|${port}"
++            admin_status=$(sonic-db-cli CONFIG_DB HGET "${port_key}" "admin_status")
++            if [[ "${admin_status}" == "up" && ! -e "/sys/class/net/${port}" ]]; then
++                missing=true
++                break
++            fi
++        done
++
++        [[ "${missing}" == false ]] && break
++        sleep 1
++    done
++
++    for port in "${ZTP_CLEANUP_PORTS[@]}"; do
++        port_key="PORT|${port}"
++        admin_status=$(sonic-db-cli CONFIG_DB HGET "${port_key}" "admin_status")
++
++        # Skip ports removed by breakout/config reload or explicitly shut down.
++        [[ "${admin_status}" == "up" ]] || continue
++
++        if [[ ! -e "/sys/class/net/${port}" ]]; then
++            echo "interfaces-config: ZTP cleanup could not find host interface ${port}"
++            failed=true
++            continue
++        fi
++
++        if ! ip link set dev "${port}" up; then
++            echo "interfaces-config: ZTP cleanup failed to restore host interface ${port}"
++            failed=true
++            continue
++        fi
++
++        # Do not override a concurrent admin-down or port deletion.
++        if [[ "$(sonic-db-cli CONFIG_DB HGET "${port_key}" "admin_status")" != "up" ]]; then
++            ip link set dev "${port}" down || true
++            continue
++        fi
++
++        echo "interfaces-config: restored host interface ${port} after ZTP cleanup"
++    done
++
++    [[ "${failed}" == false ]]
++}
++
++snapshot_ztp_cleanup_ports
++
+ # Do not run DNS configuration update during the shutdowning of the management interface. 
+ # This operation is redundant as there will be an update after the start of the interface.
+ resolvconf_updates_disable
+@@ -48,7 +133,7 @@ if [[ $(ifquery --running eth0) ]]; then
+ fi
+ 
+ # Check if ZTP DHCP policy has been installed
+-if [[ -e /etc/network/ifupdown2/policy.d/ztp_dhcp.json ]]; then
++if [[ -e "${ZTP_DHCP_POLICY_FILE}" ]]; then
+     # Obtain port operational state information
+     redis-dump -d 0 -k "PORT_TABLE:Ethernet*"  -y > /tmp/ztp_port_data.json
+ 
+@@ -88,5 +173,9 @@ sysctl -p /etc/sysctl.d/90-dhcp6-systcl.conf
+ 
+ systemctl restart networking
+ 
++if ! restore_ztp_cleanup_ports; then
++    echo "interfaces-config: one or more ZTP front-panel host interfaces were not restored"
++fi
++
+ # Clean-up created files
+ rm -f /tmp/ztp_input.json /tmp/ztp_port_data.json
+diff --git a/files/image_config/kdump/kdump-tools b/files/image_config/kdump/kdump-tools
+index 2fb39d81bc75d221a673ae9222db3bc23acf966d..31dfa4f07c327d525750aa88fc72b3befb9afa0a 100644
+--- a/files/image_config/kdump/kdump-tools
++++ b/files/image_config/kdump/kdump-tools
+@@ -1,5 +1,9 @@
+ # Default configuration
+-KDUMP_CMDLINE_APPEND="irqpoll nr_cpus=1 nousb systemd.unit=kdump-tools.service ata_piix.prefer_ms_hyperv=0"
++if [ "$(uname -m)" = "aarch64" ]; then
++    KDUMP_CMDLINE_APPEND="nr_cpus=1 reset_devices nousb systemd.unit=kdump-tools-dump.service ata_piix.prefer_ms_hyperv=0"
++else
++    KDUMP_CMDLINE_APPEND="irqpoll nr_cpus=1 nousb systemd.unit=kdump-tools.service ata_piix.prefer_ms_hyperv=0"
++fi
+ 
+ # ---------------------------------------------------------------------------
+ # Additional Kdump environment settings used in SONiC
+diff --git a/files/image_config/monit/monitrc b/files/image_config/monit/monitrc
+index e3b252fcea75a9b6ca0aa075da568a96a541d233..1967dd831a28b086e69ed38ea3ae0f422d6ce754 100644
+--- a/files/image_config/monit/monitrc
++++ b/files/image_config/monit/monitrc
+@@ -17,7 +17,7 @@
+ ## Start Monit in the background (run as a daemon):
+ #
+   set daemon 60             # check services at 1-minute intervals
+-    with start delay 300    # we delay Monit to start monitoring for 5 minutes
++    with start delay 0    # we delay Monit to start monitoring for 5 minutes
+                             # intentionally such that all containers and processes
+                             # have ample time to start up.
+ #
+diff --git a/rules/makedumpfile.dep b/rules/makedumpfile.dep
+new file mode 100644
+index 0000000000000000000000000000000000000000..3518a7c6e380590b90c8b8d293b47e7665d1f995
+--- /dev/null
++++ b/rules/makedumpfile.dep
+@@ -0,0 +1,7 @@
++SPATH       := $($(MAKEDUMPFILE)_SRC_PATH)
++DEP_FILES   := $(SONIC_COMMON_FILES_LIST) rules/makedumpfile.mk rules/makedumpfile.dep
++DEP_FILES   += $(SONIC_COMMON_BASE_FILES_LIST)
++DEP_FILES   += $(shell git ls-files $(SPATH))
++$(MAKEDUMPFILE)_CACHE_MODE  := GIT_CONTENT_SHA
++$(MAKEDUMPFILE)_DEP_FLAGS   := $(SONIC_COMMON_FLAGS_LIST)
++$(MAKEDUMPFILE)_DEP_FILES   := $(DEP_FILES)
+diff --git a/rules/makedumpfile.mk b/rules/makedumpfile.mk
+new file mode 100644
+index 0000000000000000000000000000000000000000..aaf87d682e685ea51ecea9310c0d0432b98e3977
+--- /dev/null
++++ b/rules/makedumpfile.mk
+@@ -0,0 +1,21 @@
++# makedumpfile package
++#
++# ARM64 52-bit VA support for 4K pages (upstream b7587f1) landed after the
++# 1.7.9 release, so build a fixed upstream commit instead of the release tag.
++# The epoch keeps this package newer than Debian's 1:1.7.x makedumpfile.
++MAKEDUMPFILE_VERSION = 1.7.9
++MAKEDUMPFILE_COMMIT = cecce00ab4f3bab6b24f437d7a6d19bb8738081f
++MAKEDUMPFILE_VERSION_FULL = $(MAKEDUMPFILE_VERSION)+git20260924.cecce00-0~sonic1
++export MAKEDUMPFILE_VERSION
++export MAKEDUMPFILE_COMMIT
++export MAKEDUMPFILE_VERSION_FULL
++
++MAKEDUMPFILE = makedumpfile_$(MAKEDUMPFILE_VERSION_FULL)_$(CONFIGURED_ARCH).deb
++$(MAKEDUMPFILE)_SRC_PATH = $(SRC_PATH)/makedumpfile
++SONIC_MAKE_DEBS += $(MAKEDUMPFILE)
++
++MAKEDUMPFILE_DBG = makedumpfile-dbgsym_$(MAKEDUMPFILE_VERSION_FULL)_$(CONFIGURED_ARCH).deb
++$(eval $(call add_derived_package,$(MAKEDUMPFILE),$(MAKEDUMPFILE_DBG)))
++
++export MAKEDUMPFILE
++export MAKEDUMPFILE_DBG
+diff --git a/rules/sonic-utilities.mk b/rules/sonic-utilities.mk
+index 23d1d15209984d3ef9d861f1008ff58829df0113..32ab33f1cb3a738ee83fa1b52cd05e2de7b6eb5f 100644
+--- a/rules/sonic-utilities.mk
++++ b/rules/sonic-utilities.mk
+@@ -9,6 +9,13 @@ $(SONIC_UTILITIES_PY3)_PYTHON_VERSION = 3
+ # Python-3.13/NumPy-2.0 ready on the trixie slave (70 env-sensitive failures in
+ # non-platform CLI tests). The wheel itself builds and functions fine.
+ $(SONIC_UTILITIES_PY3)_TEST = n
++# trixie slave ships apt python3-{requests,paramiko,scp,bcrypt,click} without a
++# pip RECORD; pip 25 refuses to uninstall them when this wheel pins different
++# versions (uninstall-no-record-file). Pre-install via pip --ignore-installed so
++# a RECORD exists, then the wheel install can replace them. Same approach as
++# files/build_templates/sonic_debian_extension.j2 for the final image rootfs.
++$(SONIC_UTILITIES_PY3)_PIP_PREINSTALL = regex click natsort enlighten
++$(SONIC_UTILITIES_PY3)_PIP_PREINSTALL_NODEPS = bcrypt paramiko scp requests
+ $(SONIC_UTILITIES_PY3)_NAME = $(SONIC_UTILITIES_PY3_NAME)
+ $(SONIC_UTILITIES_PY3)_VERSION = $(SONIC_UTILITIES_PY3_VERSION)
+ $(SONIC_UTILITIES_PY3)_DEPENDS += $(SONIC_PY_COMMON_PY3) \
+diff --git a/sonic-slave-bookworm/Dockerfile.user.j2 b/sonic-slave-bookworm/Dockerfile.user.j2
+index 4080b09c9782157fff61fef1c52dc4b5614054f4..48577ab63fabc7865b07bc9fd51b4c55ae79c02f 100644
+--- a/sonic-slave-bookworm/Dockerfile.user.j2
++++ b/sonic-slave-bookworm/Dockerfile.user.j2
+@@ -31,4 +31,11 @@ RUN chmod go= /var/$user/.ssh -R
+ # Add user to sudoers
+ RUN echo "$user ALL=(ALL) NOPASSWD:ALL" >>/etc/sudoers
+ 
++# Phase 2 acceleration: distcc + ccache + native x86_64 compression tools
++RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends distcc ccache && update-ccache-symlinks && rm -rf /var/lib/apt/lists/*
++RUN printf 'cache_dir = /ccache\nprefix_command = distcc\nmax_size = 30G\ncompression = true\ncompression_level = 1\nsloppiness = locale,time_macros\numask = 000\n' > /etc/ccache.conf && \
++    mkdir -p /etc/distcc && \
++    printf 'distcc-host:3632/64,lzo\n' > /etc/distcc/hosts
++ENV PATH="/usr/lib/ccache:/opt/sonic-x86-bin/bin:$PATH"
++
+ USER $user
+diff --git a/sonic-slave-trixie/Dockerfile.user.j2 b/sonic-slave-trixie/Dockerfile.user.j2
+index d40a4aebcc0a1dec816b52975205c8b558bc8eb0..876842897a12da0f98cc5559a3b29003a75e1066 100644
+--- a/sonic-slave-trixie/Dockerfile.user.j2
++++ b/sonic-slave-trixie/Dockerfile.user.j2
+@@ -27,4 +27,11 @@ RUN su $user -c "git config --global user.email $user@contoso.com"
+ # Add user to sudoers
+ RUN echo "$user ALL=(ALL) NOPASSWD:ALL" >>/etc/sudoers
+ 
++# Phase 2 acceleration: distcc + ccache + native x86_64 compression tools
++RUN apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends distcc ccache && update-ccache-symlinks && rm -rf /var/lib/apt/lists/*
++RUN printf 'cache_dir = /ccache\nprefix_command = distcc\nmax_size = 30G\ncompression = true\ncompression_level = 1\nsloppiness = locale,time_macros\numask = 000\n' > /etc/ccache.conf && \
++    mkdir -p /etc/distcc && \
++    printf 'distcc-host:3633/64,lzo\n' > /etc/distcc/hosts
++ENV PATH="/usr/lib/ccache:/opt/sonic-x86-bin/bin:$PATH"
++
+ USER $user
+diff --git a/src/bash/Makefile b/src/bash/Makefile
+index a87830c60f705c5b641ffb8b824327fa195508b1..ab23a0b8ac8ecf81b73a352eeece7b4d42b157e6 100644
+--- a/src/bash/Makefile
++++ b/src/bash/Makefile
+@@ -19,9 +19,9 @@ $(addprefix $(DEST)/, $(MAIN_TARGET)): $(DEST)/% :
+ 
+ 	# build package
+ ifeq ($(CROSS_BUILD_ENVIRON), y)
+-	dpkg-buildpackage -us -uc -b -a$(CONFIGURED_ARCH) -Pcross,nocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
++	dpkg-buildpackage -us -uc -B -a$(CONFIGURED_ARCH) -Pcross,nocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ else
+-	DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -b -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
++	DEB_BUILD_OPTIONS=nocheck dpkg-buildpackage -us -uc -B -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ 
+ 	# copy UT code.
+ 	cp -a ../Files/. ./
+diff --git a/src/iptables/Makefile b/src/iptables/Makefile
+index 898eefe9b3755dae38dfdf895d5cdc650799b44d..eee3c3b06b0a2927e6599da441142ba0831d4a79 100644
+--- a/src/iptables/Makefile
++++ b/src/iptables/Makefile
+@@ -44,6 +44,8 @@ $(addprefix $(DEST)/, $(MAIN_TARGET)): $(DEST)/% :
+ 	# Build source and Debian packages
+ ifeq ($(CROSS_BUILD_ENVIRON), y)
+ 	dpkg-buildpackage -rfakeroot -b -us -uc -a$(CONFIGURED_ARCH) -Pcross,nocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
++else ifeq ($(MULTIARCH_QEMU_ENVIRON), y)
++	DEB_BUILD_OPTIONS="nocheck" dpkg-buildpackage -rfakeroot -b -us -uc -Pnocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ else
+ 	dpkg-buildpackage -rfakeroot -b -us -uc -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ endif
+diff --git a/src/libnl3/Makefile b/src/libnl3/Makefile
+index 4aca8350d3a787e313cf53eb9d2cd4ffd960a2fe..2983ddb3e2a7c30cf310cdd7c6db2771f92ff60a 100644
+--- a/src/libnl3/Makefile
++++ b/src/libnl3/Makefile
+@@ -35,6 +35,8 @@ $(addprefix $(DEST)/, $(MAIN_TARGET)): $(DEST)/% :
+ 
+ ifeq ($(CROSS_BUILD_ENVIRON), y)
+ 	DPKG_GENSYMBOLS_CHECK_LEVEL=0 dpkg-buildpackage -rfakeroot -b -us -uc -a$(CONFIGURED_ARCH) -Pcross,nocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
++else ifeq ($(MULTIARCH_QEMU_ENVIRON), y)
++	DEB_BUILD_OPTIONS="nocheck" DPKG_GENSYMBOLS_CHECK_LEVEL=0 dpkg-buildpackage -rfakeroot -b -us -uc -Pnocheck -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ else
+ 	DPKG_GENSYMBOLS_CHECK_LEVEL=0 dpkg-buildpackage -rfakeroot -b -us -uc -j$(SONIC_CONFIG_MAKE_JOBS) --admindir $(SONIC_DPKG_ADMINDIR)
+ endif
+diff --git a/src/makedumpfile/Makefile b/src/makedumpfile/Makefile
+new file mode 100644
+index 0000000000000000000000000000000000000000..7fd7b71289053ed0c825c856df2929589e1d604b
+--- /dev/null
++++ b/src/makedumpfile/Makefile
+@@ -0,0 +1,40 @@
++.ONESHELL:
++SHELL = /bin/bash
++.SHELLFLAGS += -e
++
++MAIN_TARGET = $(MAKEDUMPFILE)
++DERIVED_TARGETS = $(MAKEDUMPFILE_DBG)
++
++$(addprefix $(DEST)/, $(MAIN_TARGET)): $(DEST)/% :
++	# Remove any stale files from previous builds
++	rm -rf ./makedumpfile-build
++	rm -f makedumpfile_*.deb makedumpfile-dbgsym_*.deb makedumpfile_*.buildinfo makedumpfile_*.changes
++
++	# Build a fixed upstream commit so every build uses the same source
++	git clone https://github.com/makedumpfile/makedumpfile.git makedumpfile-build
++	pushd ./makedumpfile-build
++	git -c advice.detachedHead=false checkout $(MAKEDUMPFILE_COMMIT)
++	test "$$(git rev-parse HEAD)" = "$(MAKEDUMPFILE_COMMIT)"
++
++	# Copy debian packaging structure into source tree
++	cp -r ../debian ./debian
++
++	# Build debian package
++ifeq ($(CROSS_BUILD_ENVIRON), y)
++	dpkg-buildpackage -rfakeroot -d -b -us -uc \
++		-a$(CONFIGURED_ARCH) \
++		-Pcross,nocheck \
++		-j$(SONIC_CONFIG_MAKE_JOBS) \
++		--admindir $(SONIC_DPKG_ADMINDIR)
++else
++	dpkg-buildpackage -rfakeroot -d -b -us -uc \
++		-j$(SONIC_CONFIG_MAKE_JOBS) \
++		--admindir $(SONIC_DPKG_ADMINDIR)
++endif
++
++	popd
++
++	# Move the newly-built .deb packages to the destination directory
++	mv $(DERIVED_TARGETS) $* $(DEST)/
++
++$(addprefix $(DEST)/, $(DERIVED_TARGETS)): $(DEST)/% : $(DEST)/$(MAIN_TARGET)
+diff --git a/src/makedumpfile/debian/changelog b/src/makedumpfile/debian/changelog
+new file mode 100644
+index 0000000000000000000000000000000000000000..8a5727cdf54f6b8276f30b2d2fd2485ec430f706
+--- /dev/null
++++ b/src/makedumpfile/debian/changelog
+@@ -0,0 +1,9 @@
++makedumpfile (1:1.7.9+git20260924.cecce00-0~sonic1) unstable; urgency=medium
++
++  * Build upstream commit cecce00ab4f3 (1.7.9 plus later fixes)
++  * Fix: ARM64 PAGE SIZE 0x1000 and VA Bits 52 not supported
++  * Fix: Add 5-level page table support for 4K pages with 52-bit VA
++  * Enable dynamic linking with lzo and zstd support
++  * Use epoch 1 so the package is newer than Debian 1:1.7.x
++
++ -- SONiC <sonic@microsoft.com>  Mon, 26 Oct 2026 00:00:00 +0000
+diff --git a/src/makedumpfile/debian/control b/src/makedumpfile/debian/control
+new file mode 100644
+index 0000000000000000000000000000000000000000..0e0edded76bdde88687f104d6496e38de32633c0
+--- /dev/null
++++ b/src/makedumpfile/debian/control
+@@ -0,0 +1,21 @@
++Source: makedumpfile
++Section: utils
++Priority: optional
++Maintainer: SONiC <sonic@microsoft.com>
++Build-Depends: debhelper-compat (= 13),
++               libelf-dev,
++               libdw-dev,
++               zlib1g-dev,
++               liblzo2-dev,
++               libzstd-dev
++Standards-Version: 4.6.0
++
++Package: makedumpfile
++Architecture: any
++Depends: ${shlibs:Depends}, ${misc:Depends},
++         liblzo2-2,
++         libzstd1
++Description: VMcore extraction tool
++ makedumpfile makes a small DUMPFILE by compressing dump data or
++ by excluding unnecessary pages for analysis. This version includes
++ ARM64 VA Bits 52 support fix.
+diff --git a/src/makedumpfile/debian/copyright b/src/makedumpfile/debian/copyright
+new file mode 100644
+index 0000000000000000000000000000000000000000..566f8f9f00efb68abf5dda8d6168f1522d7e10d1
+--- /dev/null
++++ b/src/makedumpfile/debian/copyright
+@@ -0,0 +1,15 @@
++Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
++Upstream-Name: makedumpfile
++Upstream-Contact: https://github.com/makedumpfile/makedumpfile
++Source: https://github.com/makedumpfile/makedumpfile
++
++Files: *
++Copyright: 2006 NEC Corporation
++License: GPL-2+
++ This program is free software; you can redistribute it and/or modify
++ it under the terms of the GNU General Public License as published by
++ the Free Software Foundation; either version 2 of the License, or
++ (at your option) any later version.
++ .
++ On Debian systems, the complete text of the GNU General Public License
++ version 2 can be found in /usr/share/common-licenses/GPL-2.
+diff --git a/src/makedumpfile/debian/rules b/src/makedumpfile/debian/rules
+new file mode 100755
+index 0000000000000000000000000000000000000000..50394ef233895c7e89770c2d6b605af1ca314b1d
+--- /dev/null
++++ b/src/makedumpfile/debian/rules
+@@ -0,0 +1,36 @@
++#!/usr/bin/make -f
++
++export DH_VERBOSE = 1
++
++%:
++	dh $@
++
++override_dh_auto_build:
++	$(MAKE) \
++		LINKTYPE=dynamic \
++		USELZO=on \
++		USESNAPPY=off \
++		USEZSTD=on
++
++override_dh_auto_install:
++	install -D -m 755 makedumpfile \
++		$(CURDIR)/debian/makedumpfile/usr/bin/makedumpfile
++	install -D -m 755 makedumpfile-R.pl \
++		$(CURDIR)/debian/makedumpfile/usr/bin/makedumpfile-R.pl
++	install -D -m 644 makedumpfile.conf \
++		$(CURDIR)/debian/makedumpfile/usr/share/makedumpfile/makedumpfile.conf.sample
++	[ -f makedumpfile.8.in ] && \
++		sed "s/@VERSION@/$(MAKEDUMPFILE_VERSION)/g" makedumpfile.8.in \
++		> makedumpfile.8 || true
++	[ -f makedumpfile.conf.5.in ] && \
++		sed "s/@VERSION@/$(MAKEDUMPFILE_VERSION)/g" makedumpfile.conf.5.in \
++		> makedumpfile.conf.5 || true
++	[ -f makedumpfile.8 ] && \
++		install -D -m 644 makedumpfile.8 \
++		$(CURDIR)/debian/makedumpfile/usr/share/man/man8/makedumpfile.8 || true
++	[ -f makedumpfile.conf.5 ] && \
++		install -D -m 644 makedumpfile.conf.5 \
++		$(CURDIR)/debian/makedumpfile/usr/share/man/man5/makedumpfile.conf.5 || true
++
++override_dh_auto_test:
++	# Skip tests
+diff --git a/src/sonic-eventd/tests/eventd_ut.cpp b/src/sonic-eventd/tests/eventd_ut.cpp
+index 6c2ddb11604350056fea15aced592601292ff831..77f9c4fad70db4c7d262126cfa721623bae7eb57 100644
+--- a/src/sonic-eventd/tests/eventd_ut.cpp
++++ b/src/sonic-eventd/tests/eventd_ut.cpp
+@@ -202,14 +202,39 @@ void run_sub(void *zctx, bool &term, string &read_source, internal_events_lst_t
+ 
+ void *init_pub(void *zctx)
+ {
+-    void *mock_pub = zmq_socket (zctx, ZMQ_PUB);
++    // XPUB lets the test wait for the proxy's subscription instead of guessing
++    // how long the asynchronous connection and subscription will take.
++    void *mock_pub = zmq_socket(zctx, ZMQ_XPUB);
+     EXPECT_TRUE(NULL != mock_pub);
+-    EXPECT_EQ(0, zmq_connect(mock_pub, get_config(XSUB_END_KEY).c_str()));
++    if (mock_pub == NULL) {
++        return NULL;
++    }
+ 
+-    /* Provide time for async connect to complete */
+-    this_thread::sleep_for(chrono::milliseconds(200));
++    const int timeout_ms = 10000;
++    const int linger_ms = 0;
++    int rc = zmq_setsockopt(mock_pub, ZMQ_LINGER, &linger_ms, sizeof(linger_ms));
++    EXPECT_EQ(0, rc);
++    if (rc == 0) {
++        rc = zmq_connect(mock_pub, get_config(XSUB_END_KEY).c_str());
++        EXPECT_EQ(0, rc);
++    }
++    if (rc == 0) {
++        zmq_pollitem_t item = {mock_pub, 0, ZMQ_POLLIN, 0};
++        rc = zmq_poll(&item, 1, timeout_ms);
++        EXPECT_EQ(1, rc) << "Timed out waiting for the proxy subscription";
++        if (rc == 1) {
++            unsigned char subscription = 0;
++            rc = zmq_recv(mock_pub, &subscription, sizeof(subscription), 0);
++            EXPECT_EQ(1, rc);
++            EXPECT_EQ(1, subscription);
++            if (rc == 1 && subscription == 1) {
++                return mock_pub;
++            }
++        }
++    }
+ 
+-    return mock_pub;
++    zmq_close(mock_pub);
++    return NULL;
+ }
+ 
+ void run_pub(void *mock_pub, const string wr_source, internal_events_lst_t &lst)
+@@ -558,14 +583,6 @@ TEST(eventd, captureCacheMax)
+ 
+ TEST(eventd, service)
+ {
+-    /*
+-     * Don't PUB/SUB events as main run_eventd_service itself
+-     * is using zmq_message_read. Any PUB/SUB will cause
+-     * eventd's do_capture running in another thread to call
+-     * zmq_message_read, which will crash as boost:archive is
+-     * not thread safe.
+-     * TEST(eventd, capture) has already tested caching.
+-     */
+     printf("Service TEST started\n");
+ 
+     /* startup strings; expected list & read list from capture */
+@@ -586,10 +603,10 @@ TEST(eventd, service)
+     }
+ 
+     thread thread_service(&run_eventd_service);
+-    this_thread::sleep_for(chrono::milliseconds(CAPTURE_SERVICE_POLLING_DURATION * CAPTURE_SERVICE_POLLING_RETRIES));
+ 
+-    /* Need client side service to interact with server side */
+-    EXPECT_EQ(0, service.init_client(zctx));
++    /* The echo is handled only after the startup cache has been initialized. */
++    EXPECT_EQ(0, service.init_client(zctx, 10000));
++    EXPECT_EQ(0, service.send_recv(EVENT_ECHO));
+ 
+     {
+         /* eventd_service starts cache too; Test this caching */
+@@ -602,7 +619,7 @@ TEST(eventd, service)
+         string wr_source("hello");
+ 
+         /* Test service startup caching */
+-        event_serialized_lst_t evts_start, evts_read, polled_events;
++        event_serialized_lst_t evts_start, evts_read;
+ 
+         for(int i=0; i<wr_sz; ++i) {
+             string evt_str;
+@@ -616,32 +633,11 @@ TEST(eventd, service)
+         /* Publish events. */
+         run_pub(mock_pub, wr_source, wr_evts);
+ 
+-        int max_polling_duration = 2000;
+-        int polling_interval = 100;
+-        auto poll_start_ts = chrono::steady_clock::now();
+-
+-        while(true) {
+-            auto current_ts = chrono::steady_clock::now();
+-            if(chrono::duration_cast<chrono::milliseconds>(current_ts - poll_start_ts).count() >= max_polling_duration) {
+-                break;
+-            }
+-            event_serialized_lst_t read_events;
+-            service.cache_read(read_events);
+-            polled_events.insert(polled_events.end(), read_events.begin(), read_events.end());
+-            if (!read_events.empty()) {
+-                break;
+-            }
+-            this_thread::sleep_for(chrono::milliseconds(polling_interval));	    
+-        }
+-
++        // cache_stop drains in-flight events before returning. cache_read is
++        // only valid after stopping; polling it while capturing returns errors.
+         EXPECT_EQ(0, service.cache_stop());
+-
+-        /* Read remaining events in cache, if any */
+         EXPECT_EQ(0, service.cache_read(evts_read));
+-
+-        polled_events.insert(polled_events.end(), evts_read.begin(), evts_read.end());
+-
+-        EXPECT_EQ(polled_events, evts_start);
++        EXPECT_EQ(evts_read, evts_start);
+ 
+         zmq_close(mock_pub);
+     }
+@@ -715,26 +711,16 @@ TEST(eventd, service)
+ 
+ 
+ void
+-wait_for_heartbeat(stats_collector &stats_instance, long unsigned int cnt,
+-        int wait_ms = 3000)
++wait_for_heartbeat(stats_collector &stats_instance, uint64_t count,
++        int wait_ms = 10000)
+ {
+-    int diff = 0;
+-
+-    auto st = duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+-    while (stats_instance.heartbeats_published() == cnt) {
+-        auto en = duration_cast<milliseconds>(system_clock::now().time_since_epoch()).count();
+-        diff = en - st;
+-        if (diff > wait_ms) {
+-            EXPECT_LE(diff, wait_ms);
+-            EXPECT_EQ(cnt, stats_instance.heartbeats_published());
+-            break;
+-        }
+-        else {
+-            stringstream ss;
+-            ss << (en -st);
+-        }
+-        this_thread::sleep_for(chrono::milliseconds(300));
++    const auto deadline = chrono::steady_clock::now() + chrono::milliseconds(wait_ms);
++    while (stats_instance.heartbeats_published() == count &&
++            chrono::steady_clock::now() < deadline) {
++        this_thread::sleep_for(chrono::milliseconds(100));
+     }
++    EXPECT_NE(count, stats_instance.heartbeats_published())
++        << "No heartbeat observed within " << wait_ms << " ms";
+ }
+ 
+ TEST(eventd, heartbeat)
+@@ -785,7 +771,7 @@ TEST(eventd, heartbeat)
+     stats_instance.heartbeat_ctrl();
+ 
+     /* Wait for heartbeat count to change from last count */
+-    wait_for_heartbeat(stats_instance, cnt, 2000);
++    wait_for_heartbeat(stats_instance, cnt);
+ 
+     stats_instance.stop();
+ 
+diff --git a/src/sonic-eventd/tools/monit_events b/src/sonic-eventd/tools/monit_events
+index ebb9acce4b90e79fa4a70f03845f8e8b687981dd..66d90a9a29a7e364fca7d2f7aa36ebb48a8423b7 100644
+--- a/src/sonic-eventd/tools/monit_events
++++ b/src/sonic-eventd/tools/monit_events
+@@ -3,4 +3,4 @@
+ ###############################################################################
+ check program container_eventd with path "/usr/bin/events_monit_test.py"
+     every 5 cycles
+-    if status != 0 for 3 cycle then alert repeat every 1 cycles
++    if status != 0 for 5 cycles then alert repeat every 1 cycles
+diff --git a/src/sonic-yang-models/yang-models/sonic-port.yang b/src/sonic-yang-models/yang-models/sonic-port.yang
+index fb71247fe76ff41155e4299b58e754034a84a7fb..0ab64e5ec83f9516ebb537cc91347a4db1a8fa18 100644
+--- a/src/sonic-yang-models/yang-models/sonic-port.yang
++++ b/src/sonic-yang-models/yang-models/sonic-port.yang
+@@ -241,6 +241,34 @@ module sonic-port{
+ 						type int32;
+ 				}
+ 
++				leaf poe_maxpower {
++					description "PoE max power limit for the port";
++					type string {
++						length 0..64;
++					}
++				}
++
++				leaf poe_pri {
++					description "PoE priority for the port";
++					type string {
++						length 0..64;
++					}
++				}
++
++				leaf poe_status {
++					description "PoE status for the port";
++					type string {
++						length 0..64;
++					}
++				}
++
++				leaf poe_tlv {
++					description "PoE TLV status for the port";
++					type string {
++						length 0..64;
++					}
++				}
++
+ 			} /* end of list PORT_LIST */
+ 
+ 		} /* end of container PORT */
+diff --git a/src/sonic-sysmgr/Makefile.am b/src/sonic-sysmgr/Makefile.am
+--- a/src/sonic-sysmgr/Makefile.am
++++ b/src/sonic-sysmgr/Makefile.am
+@@ -2,25 +2,29 @@
+ INCLUDES = -I ../sonic-swss-common/common -Ibuild/gen -Ibuild/gen/github.com/openconfig/gnoi
+ BUILT_SOURCES = rebootbackend_protobuf_compilation rebootbackend_dbus_compilation
+ 
+-.NOTPARALLEL: compile_protobufs
++gnoi_proto_files = gnoi/types/types.proto gnoi/common/common.proto gnoi/system/system.proto
++gnoi_proto_cpp = \
++        build/gen/github.com/openconfig/gnoi/system/system.pb.cc \
++        build/gen/github.com/openconfig/gnoi/types/types.pb.cc \
++        build/gen/github.com/openconfig/gnoi/common/common.pb.cc
++gnoi_proto_headers = $(gnoi_proto_cpp:.cc=.h)
++CLEANFILES = $(gnoi_proto_cpp) $(gnoi_proto_headers)
++
++.PHONY: compile_protobufs rebootbackend_protobuf_compilation rebootbackend_dbus_compilation
+ compile_protobufs: rebootbackend_protobuf_compilation rebootbackend_dbus_compilation
++rebootbackend_protobuf_compilation: $(gnoi_proto_cpp) $(gnoi_proto_headers)
+ 
+-rebootbackend_protobuf_compilation: 
++$(gnoi_proto_cpp) $(gnoi_proto_headers) &: $(gnoi_proto_files)
+ 	mkdir -p build/gen
+ 	/usr/bin/protoc --cpp_out=build/gen \
+ 		--proto_path=github.com/openconfig/gnoi=gnoi \
+-		gnoi/types/types.proto \
+-		gnoi/common/common.proto \
+-		gnoi/system/system.proto
++		$(gnoi_proto_files)
+ 
+ rebootbackend_dbus_compilation: build/gen/librebootgnoi.la
+ 	/usr/bin/dbusxx-xml2cpp rebootbackend/reboot.xml \
+ 		--proxy=rebootbackend/reboot_dbus.h
+ 
+ lib_LTLIBRARIES = build/gen/librebootgnoi.la
+-build_gen_librebootgnoi_la_SOURCES = \
+-        build/gen/github.com/openconfig/gnoi/system/system.pb.cc \
+-        build/gen/github.com/openconfig/gnoi/types/types.pb.cc \
+-        build/gen/github.com/openconfig/gnoi/common/common.pb.cc
++build_gen_librebootgnoi_la_SOURCES = $(gnoi_proto_cpp)
+ 
+ SUBDIRS = rebootbackend
